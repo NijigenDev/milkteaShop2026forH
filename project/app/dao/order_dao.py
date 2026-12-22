@@ -164,14 +164,62 @@ def today(s) -> str:
 
 
 def list_active_queue(s, limit: int = 20) -> list:
-    """工作台队列：还没走完的订单，先进先出。"""
+    """工作台队列：还没走完的订单及其饮品明细、规格与加料，按 order_id 先进先出。
+
+    仅访问 role_maker 已获 SELECT 授权的表（tbl_order_header / tbl_order_detail /
+    tbl_order_detail_topping / tbl_product / tbl_spec_option / tbl_topping），
+    不触碰会员隐私表、员工表、原料表或 vw_order_detail_full。
+    """
     return s.query(
         """
-        SELECT TOP (?) order_id, order_no, pickup_no, order_status, order_time,
-               amount_paid
-        FROM tbl_order_header
-        WHERE order_status IN ('PENDING', 'MAKING', 'READY')
-        ORDER BY order_id
+        WITH active_orders AS (
+            SELECT TOP (?) order_id, order_no, pickup_no, order_status, order_time,
+                   amount_paid
+            FROM tbl_order_header
+            WHERE order_status IN ('PENDING', 'MAKING', 'READY')
+            ORDER BY order_id
+        ),
+        topping_agg AS (
+            SELECT
+                odt.order_detail_id,
+                CAST(
+                    STRING_AGG(
+                        CASE
+                            WHEN odt.qty > 1 THEN CONCAT(t.topping_name, N'×', odt.qty)
+                            ELSE CAST(t.topping_name AS NVARCHAR(40))
+                        END,
+                        N'、'
+                    ) WITHIN GROUP (ORDER BY odt.od_topping_id)
+                    AS NVARCHAR(200)
+                ) AS topping_summary
+            FROM tbl_order_detail_topping odt
+            JOIN tbl_order_detail d ON d.order_detail_id = odt.order_detail_id
+            JOIN active_orders ao ON ao.order_id = d.order_id
+            JOIN tbl_topping t ON t.topping_id = odt.topping_id
+            GROUP BY odt.order_detail_id
+        )
+        SELECT
+            ao.order_id,
+            ao.order_no,
+            ao.pickup_no,
+            ao.order_status,
+            ao.order_time,
+            ao.amount_paid,
+            d.line_no,
+            p.product_name,
+            d.qty,
+            cup.spec_name AS cup_spec,
+            sugar.spec_name AS sugar_spec,
+            ice.spec_name AS ice_spec,
+            ta.topping_summary
+        FROM active_orders ao
+        LEFT JOIN tbl_order_detail d ON d.order_id = ao.order_id
+        LEFT JOIN tbl_product p ON p.product_id = d.product_id
+        LEFT JOIN tbl_spec_option cup ON cup.spec_option_id = d.cup_spec_id
+        LEFT JOIN tbl_spec_option sugar ON sugar.spec_option_id = d.sugar_spec_id
+        LEFT JOIN tbl_spec_option ice ON ice.spec_option_id = d.ice_spec_id
+        LEFT JOIN topping_agg ta ON ta.order_detail_id = d.order_detail_id
+        ORDER BY ao.order_id, d.line_no, d.order_detail_id
         """,
         (limit,),
     )
@@ -182,6 +230,14 @@ def get_status(s, order_id: int):
         "SELECT order_status FROM tbl_order_header WHERE order_id = ?", (order_id,)
     )
     return row[0] if row else None
+
+
+def get_order_brief(s, order_id: int):
+    """取订单对外展示单号与取餐号；不存在返回 None。"""
+    return s.query_one(
+        "SELECT order_no, pickup_no FROM tbl_order_header WHERE order_id = ?",
+        (order_id,),
+    )
 
 
 def update_status(s, order_id: int, status: str, expected_status: str = None) -> int:

@@ -1385,3 +1385,37 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 .stat-value { font-size: 1.75rem; font-weight: 600; color: var(--md-primary-dark); line-height: 1.15; }
 .stat-unit { font-size: .875rem; font-weight: 400; margin-left: .15rem; color: var(--md-on-surface-variant); }
 .stat-hint { font-size: .75rem; color: var(--md-on-surface-variant); }
+
+/* 制作工作台队列里的饮品明细列（允许换行展示多杯与小料） */
+.table > tbody > tr > td.maker-ticket-cell {
+  white-space: normal;
+  min-width: 240px;
+}
+.maker-ticket-list {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+.maker-ticket-item + .maker-ticket-item {
+  padding-top: .35rem;
+  border-top: 1px dashed var(--md-outline-variant);
+}
+.maker-ticket-head {
+  display: flex;
+  align-items: baseline;
+  gap: .4rem;
+}
+.maker-ticket-qty {
+  font-size: .8125rem;
+  font-weight: 600;
+  color: var(--md-primary-dark);
+}
+.maker-ticket-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .15rem .5rem;
+  line-height: 1.4;
+}
+.maker-ticket-topping {
+  color: var(--md-on-surface-variant);
+}

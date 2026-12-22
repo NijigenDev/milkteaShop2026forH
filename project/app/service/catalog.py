@@ -174,4 +174,6 @@ def makeable_cards(role: str = "MAKER") -> dict:
         "others": others,
         "total_products": len(order),
         "total_rows": len(rows),
+        "others_products": len(others),
+        "others_rows": len(others),
     }

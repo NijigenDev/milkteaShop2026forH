@@ -14,24 +14,47 @@
   <div class="table-responsive">
     <table class="table align-middle">
       <thead class="table-light">
-        <tr><th>单号</th><th>取餐号</th><th>状态</th><th class="text-end">实付</th><th>下单时间</th><th></th></tr>
+        <tr><th>单号</th><th>取餐号</th><th>饮品明细</th><th>状态</th><th class="text-end">实付</th><th>下单时间</th><th></th></tr>
       </thead>
       <tbody>
       {% for o in queue %}
         <tr>
-          <td><code>{{ o[1] }}</code></td>
-          <td>{{ o[2] }}</td>
-          <td><span class="badge bg-primary">{{ states.get(o[3], o[3]) }}</span></td>
-          <td class="text-end">{{ '%.2f'|format(o[5]) }}</td>
-          <td class="text-muted small">{{ o[4]|dtminute }}</td>
+          <td><code>{{ o.order_no }}</code></td>
+          <td><span class="pickup-no">{{ o.pickup_no }}</span></td>
+          <td class="maker-ticket-cell">
+            {% if o['items'] %}
+              <ul class="maker-ticket-list list-unstyled mb-0">
+                {% for item in o['items'] %}
+                  <li class="maker-ticket-item">
+                    <div class="maker-ticket-head">
+                      <span class="fw-medium">{{ item.product_name }}</span>
+                      <span class="maker-ticket-qty">×{{ item.qty }}</span>
+                    </div>
+                    <div class="maker-ticket-meta text-muted small">
+                      {% set specs = [item.cup_spec, item.sugar_spec, item.ice_spec]|select|list %}
+                      {% if specs %}<span>{{ specs|join(' · ') }}</span>{% endif %}
+                      <span class="maker-ticket-topping">
+                        {% if item.has_toppings %}加料：{{ item.toppings }}{% else %}无加料{% endif %}
+                      </span>
+                    </div>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <span class="text-muted small">暂无饮品明细</span>
+            {% endif %}
+          </td>
+          <td><span class="badge bg-{{ o.status_tone }}">{{ o.status_label }}</span></td>
+          <td class="text-end">{{ '%.2f'|format(o.amount_paid) }}</td>
+          <td class="text-muted small">{{ o.order_time|dtminute }}</td>
           <td class="text-end">
             <div class="d-flex gap-1 justify-content-end">
-              <form method="post" action="{{ url_for('maker.advance', order_id=o[0]) }}">
+              <form method="post" action="{{ url_for('maker.advance', order_id=o.order_id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-sm btn-outline-primary" type="submit">推到下一状态</button>
+                <button class="btn btn-sm btn-outline-primary" type="submit">{{ o.next_action_label }}</button>
               </form>
-              {% if o[3] == 'PENDING' %}
-                <form method="post" action="{{ url_for('maker.cancel_order', order_id=o[0]) }}"
+              {% if o.status == 'PENDING' %}
+                <form method="post" action="{{ url_for('maker.cancel_order', order_id=o.order_id) }}"
                       onsubmit="return confirm('取消后原料会退回、积分会扣回，确定取消这张单吗？');">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button class="btn btn-sm btn-outline-danger" type="submit">取消</button>
@@ -94,11 +117,12 @@
 <details class="fold-block">
   <summary class="fold-summary">
     <i class="bi bi-list-ul"></i>
-    <span>全部饮品可做量</span>
-    <span class="fold-count">{{ cards.total_products }} 个饮品 · {{ cards.total_rows }} 行</span>
+    <span>{% if cards.attention %}其余饮品可做量{% else %}全部饮品可做量{% endif %}</span>
+    <span class="fold-count">{{ cards.others_products }} 个饮品 · {{ cards.others_rows }} 行</span>
     <i class="bi bi-chevron-down fold-chevron"></i>
   </summary>
 
+  {% if cards.others %}
   <div class="table-responsive">
     <table class="table align-middle mb-0">
       <thead>
@@ -135,5 +159,8 @@
       </tbody>
     </table>
   </div>
+  {% else %}
+    <div class="alert alert-info mb-0 mt-2">所有饮品均已在上方「需要关注」中列出。</div>
+  {% endif %}
 </details>
 {% endblock %}

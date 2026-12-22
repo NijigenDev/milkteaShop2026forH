@@ -35,12 +35,13 @@ def advance(order_id: int):
     staff = current_staff()
     result = maker.advance(staff["role"], order_id)
     log.info(
-        "订单状态推进 order_id=%s %s -> %s",
+        "订单状态推进 order_id=%s order_no=%s %s -> %s",
         order_id,
+        result["order_no"],
         result["from"],
         result["to"],
     )
-    flash("订单 %d 已推进到「%s」" % (order_id, result["to_label"]), "success")
+    flash("订单 %s 已推进到「%s」" % (result["order_no"], result["to_label"]), "success")
     return redirect(url_for("maker.board"))
 
 @bp.route("/maker/order/<int:order_id>/cancel", methods=["POST"])
