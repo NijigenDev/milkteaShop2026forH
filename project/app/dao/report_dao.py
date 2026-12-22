@@ -28,16 +28,22 @@ def _latest_window(s, days: int):
     return (row[0], row[1]) if row else (None, None)
 
 
-def daily_summary(s, days: int = 7) -> list:
+def latest_window(s, days: int = 7):
+    """对外暴露的活跃营业日窗口查询，供业务层一次解析后复用到多张报表。"""
+    return _latest_window(s, days)
+
+
+def daily_summary(s, days: int = 7, start_date=None, end_date=None) -> list:
     """按日经营日报：调用 ``dbo.usp_daily_report``。
 
     返回列与视图一致（9 列）：营业日 / 订单 / 完成 / 取消 / 杯数 /
     毛销售 / 折扣 / 实收 / 会员单。日期倒序，模板按下标取用。
     """
-    start, end = _latest_window(s, days)
-    if start is None:
+    if start_date is None or end_date is None:
+        start_date, end_date = _latest_window(s, days)
+    if start_date is None or end_date is None:
         return []
-    return s.query("EXEC dbo.usp_daily_report ?, ?", (start, end))
+    return s.query("EXEC dbo.usp_daily_report ?, ?", (start_date, end_date))
 
 
 def sales_report(s, start_date, end_date) -> list:
@@ -45,28 +51,31 @@ def sales_report(s, start_date, end_date) -> list:
     return s.query("EXEC dbo.usp_sales_report ?, ?", (start_date, end_date))
 
 
-def sales_summary(s, days: int = 7) -> list:
+def sales_summary(s, days: int = 7, start_date=None, end_date=None) -> list:
     """最近 ``days`` 个营业日的区间汇总（一行）：起 / 止 / 订单数 / 杯数 /
     销售金额 / 会员单 / 客单价 —— 店长台顶部那张四格卡就用它。"""
-    start, end = _latest_window(s, days)
-    if start is None:
+    if start_date is None or end_date is None:
+        start_date, end_date = _latest_window(s, days)
+    if start_date is None or end_date is None:
         return []
-    return sales_report(s, start, end)
+    return sales_report(s, start_date, end_date)
 
 
-def product_sales(s, limit: int = 10) -> list:
+def product_sales(s, limit: int = 10, start_date=None, end_date=None, days: int = 7) -> list:
     """商品销量 Top N：数据来自内联表值函数 ``dbo.fn_sales_summary``。
 
     函数内部已按 D 口径（``pay_status='SUCCESS'`` 且非取消单）过滤、含加料费；
-    这里只做排序与截断，不再自己写一遍聚合。
+    这里只做排序与截断，不再自己写一遍聚合。未显式传入起止日期时默认取最近
+    ``days`` 个有订单的营业日，避免全表扫历史最值。
     """
-    row = s.query_one("SELECT MIN(business_date), MAX(business_date) FROM tbl_order_header")
-    if row is None or row[0] is None:
+    if start_date is None or end_date is None:
+        start_date, end_date = _latest_window(s, days)
+    if start_date is None or end_date is None:
         return []
     return s.query(
         "SELECT TOP (?) product_id, product_name, qty AS cups, "
         "       CAST(amount AS DECIMAL(10, 2)) AS sales_amount "
         "  FROM dbo.fn_sales_summary(?, ?) "
         " ORDER BY qty DESC, product_id",
-        (limit, row[0], row[1]),
+        (limit, start_date, end_date),
     )

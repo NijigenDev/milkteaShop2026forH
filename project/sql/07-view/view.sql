@@ -179,11 +179,11 @@ SELECT
     SUM(CASE WHEN h.pay_status = 'SUCCESS' AND h.order_status <> 'CANCELLED' AND h.pay_method = 'CASH'   THEN h.amount_paid ELSE 0 END) AS cash_revenue,
     SUM(CASE WHEN h.pay_status = 'SUCCESS' AND h.order_status <> 'CANCELLED' AND h.pay_method = 'CARD'   THEN h.amount_paid ELSE 0 END) AS card_revenue
 FROM tbl_order_header h
-LEFT JOIN (
-    SELECT order_id, SUM(qty) AS cup_count 
-    FROM tbl_order_detail 
-    GROUP BY order_id
-) d ON d.order_id = h.order_id
+OUTER APPLY (
+    SELECT SUM(od.qty) AS cup_count
+    FROM tbl_order_detail od
+    WHERE od.order_id = h.order_id
+) d
 GROUP BY h.business_date;
 GO
 

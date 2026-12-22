@@ -30,6 +30,8 @@
 USE milktea_shop;
 GO
 
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 SET NOCOUNT ON;
 GO
 
@@ -109,9 +111,10 @@ CREATE INDEX ix_order_header_cashier
 
 -- ---------- 交易侧（行数最大的部分） ----------
 
--- ⭐ 最高频的连接：订单 → 明细
+-- ⭐ 最高频的连接：订单 → 明细（覆盖报表聚合所需列，消除回表）
 CREATE INDEX ix_order_detail_order
-    ON tbl_order_detail (order_id);
+    ON tbl_order_detail (order_id)
+    INCLUDE (product_id, qty, subtotal);
 
 -- 销量排行 / 单品分析
 CREATE INDEX ix_order_detail_product
@@ -153,9 +156,10 @@ CREATE INDEX ix_stock_ledger_purchase_order
  * 这两个不是外键列，而是**统计视图与台账查询**的过滤条件。
  * ============================================================ */
 
--- 日销统计：按营业日聚合订单（第 4 周统计视图的主力条件）
+-- 日销统计：按营业日聚合订单（覆盖日报 / 汇总 / 视图所需列，消除回表）
 CREATE INDEX ix_order_header_business_date
-    ON tbl_order_header (business_date);
+    ON tbl_order_header (business_date)
+    INCLUDE (order_status, pay_status, amount_due, discount_amount, amount_paid, member_id, pay_method);
 
 -- 台账时间轴：按时间区间查流水（对账、经营日报）
 CREATE INDEX ix_stock_ledger_ledger_time

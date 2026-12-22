@@ -22,7 +22,7 @@
   <div class="col-lg-5">
     <div class="card chart-card">
       <div class="card-body">
-        <h6 class="card-title mb-1">销量 Top 10</h6>
+        <h6 class="card-title mb-1">近 7 天销量 Top 10</h6>
         <p class="chart-sub">杯数降序（有效口径 <code>pay_status = 'SUCCESS' AND order_status <> 'CANCELLED'</code>）</p>
         <div class="chart-holder"><canvas id="topChart"></canvas></div>
       </div>
@@ -93,7 +93,7 @@
   </table>
 </div>
 
-<h6 class="mt-4">商品销量 Top 10（有效口径：<code>pay_status = 'SUCCESS'</code>）</h6>
+<h6 class="mt-4">最近 7 天商品销量 Top 10（{% if summary %}{{ summary[0] }} ~ {{ summary[1] }}，{% endif %}有效口径：<code>pay_status = 'SUCCESS'</code>）</h6>
 <div class="table-responsive">
   <table class="table">
     <thead>

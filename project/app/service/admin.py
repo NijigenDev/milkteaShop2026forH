@@ -105,9 +105,15 @@ def dashboard(role: str, days: int = 7) -> dict:
     """店长工作台首页：经营日报 + 商品销量 Top 10 + 商品档案。"""
     _require_manager(role)
     with db.open_session(db_user_for(role)) as s:
-        daily = list(report_dao.daily_summary(s, days))
-        summary = report_dao.sales_summary(s, days)
-        top_products = list(report_dao.product_sales(s))
+        start, end = report_dao.latest_window(s, days)
+        if start is None or end is None:
+            daily, summary, top_products = [], [], []
+        else:
+            daily = list(report_dao.daily_summary(s, days, start_date=start, end_date=end))
+            summary = report_dao.sales_summary(s, days, start_date=start, end_date=end)
+            top_products = list(
+                report_dao.product_sales(s, start_date=start, end_date=end, days=days)
+            )
         return {
             "daily": daily,
             "summary": summary[0] if summary else None,

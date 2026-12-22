@@ -241,9 +241,14 @@ BEGIN
                             THEN 1 ELSE 0 END), 0)                                 AS 会员单
       FROM  dbo.tbl_order_header AS h
       LEFT JOIN (
-            SELECT order_id, SUM(qty) AS cup_count
-              FROM dbo.tbl_order_detail
-             GROUP BY order_id
+            SELECT d.order_id, SUM(d.qty) AS cup_count
+              FROM dbo.tbl_order_detail AS d
+              JOIN dbo.tbl_order_header AS oh ON oh.order_id = d.order_id
+             WHERE oh.business_date >= @start_date
+               AND oh.business_date <= @end_date
+               AND oh.pay_status = 'SUCCESS'
+               AND oh.order_status <> 'CANCELLED'
+             GROUP BY d.order_id
       ) AS c ON c.order_id = h.order_id
      WHERE  h.business_date >= @start_date
        AND  h.business_date <= @end_date
