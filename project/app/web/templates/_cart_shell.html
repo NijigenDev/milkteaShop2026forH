@@ -1,13 +1,20 @@
 {# 底部悬浮价格栏 + 购物车面板：会员点单页与收银台共用。
    必须放在 <form> 内 —— 栏上的「提交订单」是 type="submit"，提交的就是当前表单。
    无 JS 时整条栏保持 hidden，页面底部那个 `data-page-submit` 按钮照常可用。 #}
+{% set is_member_order = (member is defined and member) %}
 
-<div class="cart-bar" data-cart-bar hidden>
+<div class="cart-bar" data-cart-bar{% if is_member_order %} data-is-member="1"{% endif %} hidden>
   <button type="button" class="cart-bar-summary" data-bs-toggle="offcanvas"
           data-bs-target="#cartSheet" aria-controls="cartSheet" aria-label="查看购物车">
     <i class="bi bi-bag"></i>
     <span class="cart-bar-count" data-cart-count>0 杯</span>
-    <span class="cart-bar-total" data-cart-total>¥0.00</span>
+    <span class="cart-bar-pricing">
+      <span class="cart-bar-total" data-cart-total>¥0.00</span>
+      {% if is_member_order %}
+      <span class="cart-bar-original" data-cart-original hidden>¥0.00</span>
+      <span class="cart-bar-saved" data-cart-saved hidden>已省 ¥0.00</span>
+      {% endif %}
+    </span>
     <span class="cart-bar-hint">查看购物车</span>
   </button>
   <button type="submit" class="btn btn-primary cart-bar-submit" data-cart-submit>
@@ -16,20 +23,78 @@
 </div>
 
 <div class="offcanvas offcanvas-bottom cart-sheet" tabindex="-1" id="cartSheet"
-     aria-labelledby="cartSheetLabel">
+     aria-labelledby="cartSheetLabel"{% if is_member_order %} data-is-member="1"{% endif %}>
   <div class="offcanvas-header">
     <h5 class="offcanvas-title" id="cartSheetLabel">购物车</h5>
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="关闭"></button>
   </div>
   <div class="offcanvas-body">
+    {% if is_member_order %}
+    <div class="cart-upsell" data-cart-upsell hidden>
+      <div class="cart-upsell-row">
+        <i class="bi bi-tag"></i>
+        <span class="cart-upsell-text" data-cart-upsell-text></span>
+      </div>
+      <div class="cart-upsell-track" aria-hidden="true">
+        <div class="cart-upsell-fill" data-cart-upsell-bar style="width: 0%;"></div>
+      </div>
+    </div>
+    {% endif %}
+
     <div class="cart-empty" data-cart-empty>还没有选择饮品。点一下菜单里的卡片开始。</div>
     <div class="cart-list" data-cart-list></div>
+
+    {% if is_member_order and my_coupons %}
+    <div class="cart-coupon-section" data-cart-coupons>
+      <div class="cart-section-header">
+        <label class="cart-section-title" for="coupon_id">
+          <i class="bi bi-ticket-perforated me-1"></i>使用优惠券
+        </label>
+      </div>
+      <select class="form-select form-select-sm cart-coupon-select" id="coupon_id" name="coupon_id">
+        <option value="">不使用优惠券</option>
+        {% for c in my_coupons %}
+        <option value="{{ c.coupon_id }}"
+                data-min-order="{{ '%.2f'|format(c.min_order_amount) }}"
+                data-discount="{{ '%.2f'|format(c.discount_amount) }}"
+                data-valid-to="{{ c.valid_to.strftime('%Y-%m-%d') }}"
+                data-name="{{ c.template_name }}">{{ c.template_name }}（满 {{ '%.0f'|format(c.min_order_amount) }} 减 {{ '%.0f'|format(c.discount_amount) }}）· 至 {{ c.valid_to.strftime('%Y-%m-%d') }}</option>
+        {% endfor %}
+      </select>
+      <div class="cart-coupon-list" data-coupon-cards role="radiogroup" aria-label="选择优惠券"></div>
+    </div>
+    {% endif %}
+
+    {% if is_member_order %}
+    <div class="cart-breakdown" data-cart-breakdown hidden>
+      <div class="cart-breakdown-row">
+        <span>商品小计</span>
+        <span class="tabular-nums" data-breakdown-gross>¥0.00</span>
+      </div>
+      <div class="cart-breakdown-row" data-breakdown-best-row hidden>
+        <span data-breakdown-best-label>优惠抵扣</span>
+        <span class="cart-breakdown-discount tabular-nums" data-breakdown-best-amount>-¥0.00</span>
+      </div>
+      <div class="cart-breakdown-row" data-breakdown-member-row hidden>
+        <span>会员立减</span>
+        <span class="cart-breakdown-discount tabular-nums" data-breakdown-member-amount>-¥1.00</span>
+      </div>
+      <div class="cart-breakdown-total">
+        <span class="cart-breakdown-total-label">预计实付</span>
+        <span class="cart-breakdown-total-prices">
+          <span class="cart-breakdown-was tabular-nums" data-breakdown-was hidden>¥0.00</span>
+          <span class="cart-breakdown-payable tabular-nums" data-breakdown-payable>¥0.00</span>
+        </span>
+      </div>
+      <p class="cart-breakdown-note">最终实付金额以提交后服务端校验为准</p>
+    </div>
+    {% endif %}
   </div>
   <div class="offcanvas-footer">
     <button type="button" class="btn btn-outline-secondary me-auto" data-cart-clear>清空</button>
     <button type="button" class="btn btn-outline-primary" data-bs-dismiss="offcanvas">继续点单</button>
-    <button type="submit" class="btn btn-primary" data-cart-submit>
-      <i class="bi bi-bag-check me-1"></i>提交订单
+    <button type="submit" class="btn btn-primary" data-cart-submit data-cart-drawer-submit>
+      <i class="bi bi-bag-check me-1"></i><span data-cart-submit-label>提交订单</span>
     </button>
   </div>
 </div>
