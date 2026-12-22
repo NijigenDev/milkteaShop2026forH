@@ -61,7 +61,7 @@
     {% set ns.i = ns.i + 1 %}
     <div class="modal fade" id="drink-{{ p.product_id }}" tabindex="-1"
          aria-labelledby="drink-label-{{ p.product_id }}" aria-hidden="true"
-         data-drink-modal>
+         data-drink-modal data-product-id="{{ p.product_id }}">
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content drink-modal">
           <div class="modal-header">
@@ -74,6 +74,7 @@
 
           <div class="modal-body">
             <input type="hidden" name="product_id" value="{{ p.product_id }}">
+            <div class="alert alert-danger py-2 px-3 small mb-2" data-modal-error role="alert" hidden></div>
 
             <div class="opt-group">
               <span class="opt-label">杯型</span>
@@ -93,7 +94,7 @@
             <div class="opt-group">
               <span class="opt-label">糖度</span>
               <div class="opt-controls">
-                <select class="form-select" name="sugar_spec_id" aria-label="{{ p.product_name }} 糖度">
+                <select class="form-select" name="sugar_spec_id" data-sugar aria-label="{{ p.product_name }} 糖度">
                   {% for s in options.specs.SUGAR %}
                     <option value="{{ s.spec_option_id }}">{{ s.spec_name }}</option>
                   {% endfor %}
@@ -104,7 +105,7 @@
             <div class="opt-group">
               <span class="opt-label">冰量</span>
               <div class="opt-controls">
-                <select class="form-select" name="ice_spec_id" aria-label="{{ p.product_name }} 冰量">
+                <select class="form-select" name="ice_spec_id" data-ice aria-label="{{ p.product_name }} 冰量">
                   {% for s in options.specs.ICE %}
                     <option value="{{ s.spec_option_id }}">{{ s.spec_name }}</option>
                   {% endfor %}
@@ -118,7 +119,7 @@
                 <select class="form-select" name="qty" data-qty
                         aria-label="{{ p.product_name }} 数量">
                   <option value="0">0 杯</option>
-                  {% for n in range(1, 6) %}<option value="{{ n }}">{{ n }} 杯</option>{% endfor %}
+                  {% for n in range(1, 21) %}<option value="{{ n }}">{{ n }} 杯</option>{% endfor %}
                 </select>
               </div>
             </div>
@@ -130,7 +131,7 @@
                   {% for t in options.toppings %}
                     <label class="chip">
                       <input type="checkbox" name="topping_id_{{ i }}" value="{{ t.topping_id }}"
-                             data-topping data-price="{{ t.extra_price }}">
+                             data-topping data-topping-name="{{ t.topping_name }}" data-price="{{ t.extra_price }}">
                       <span>{{ t.topping_name }} +{{ '%.1f'|format(t.extra_price) }}</span>
                     </label>
                   {% endfor %}

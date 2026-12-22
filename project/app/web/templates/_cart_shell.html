@@ -22,14 +22,22 @@
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="关闭"></button>
   </div>
   <div class="offcanvas-body">
+    <div class="alert alert-danger py-2 px-3 small mb-2" data-cart-error role="alert" hidden></div>
     <div class="cart-empty" data-cart-empty>还没有选择饮品。点一下菜单里的卡片开始。</div>
     <div class="cart-list" data-cart-list></div>
   </div>
   <div class="offcanvas-footer">
-    <button type="button" class="btn btn-outline-secondary me-auto" data-cart-clear>清空</button>
-    <button type="button" class="btn btn-outline-primary" data-bs-dismiss="offcanvas">继续点单</button>
-    <button type="submit" class="btn btn-primary" data-cart-submit>
-      <i class="bi bi-bag-check me-1"></i>提交订单
-    </button>
+    <button type="button" class="btn btn-outline-secondary" data-cart-clear>清空</button>
+    <div class="cart-sheet-summary" data-cart-sheet-summary hidden>
+      共 <span data-cart-sheet-count>0</span> 杯 · 合计 <strong data-cart-sheet-total>¥0.00</strong>
+    </div>
+    <div class="cart-sheet-actions">
+      <button type="button" class="btn btn-outline-primary" data-bs-dismiss="offcanvas">继续点单</button>
+      <button type="submit" class="btn btn-primary" data-cart-submit>
+        <i class="bi bi-bag-check me-1"></i>提交订单
+      </button>
+    </div>
   </div>
 </div>
+
+<div data-cart-payload hidden></div>
