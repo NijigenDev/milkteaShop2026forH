@@ -13,6 +13,19 @@ NEXT_STATE = {
     "READY": "COMPLETED",
 }
 
+PREV_STATE = {
+    "MAKING": "PENDING",
+    "READY": "MAKING",
+}
+
+NEXT_ACTION_LABEL = {
+    "PENDING": "开始制作",
+    "MAKING": "制作完成",
+    "READY": "已取餐",
+}
+
+ACTIVE_STATUSES = ("PENDING", "MAKING", "READY")
+
 STATE_LABEL = {
     "PENDING": "待制作",
     "MAKING": "制作中",
@@ -23,9 +36,39 @@ STATE_LABEL = {
 }
 
 
-def board(role: str, limit: int = 20) -> list:
+def board(role: str, limit: int = 20, status: str = None) -> dict:
+    normalized_status = None
+    if status is not None:
+        cleaned = str(status).strip().upper()
+        if cleaned and cleaned != "ALL":
+            if cleaned not in ACTIVE_STATUSES:
+                raise ValidationError("不支持的订单状态筛选")
+            normalized_status = cleaned
+
     with db.open_session(db_user_for_role(role)) as s:
-        return order_dao.list_active_queue(s, limit)
+        rows = order_dao.list_active_queue(s, limit=limit, status=normalized_status)
+        counts = order_dao.count_active_queue(s)
+
+    status_counts = {
+        "PENDING": counts.get("PENDING", 0),
+        "MAKING": counts.get("MAKING", 0),
+        "READY": counts.get("READY", 0),
+    }
+    total = counts.get("total", sum(status_counts.values()))
+    filtered_total = status_counts[normalized_status] if normalized_status else total
+    overflow = max(0, filtered_total - len(rows))
+    latest_order_id = max((int(row[0]) for row in rows), default=0)
+
+    return {
+        "rows": rows,
+        "total": total,
+        "filtered_total": filtered_total,
+        "overflow": overflow,
+        "counts": status_counts,
+        "status": normalized_status,
+        "limit": limit,
+        "latest_order_id": latest_order_id,
+    }
 
 
 def advance(role: str, order_id: int) -> dict:
@@ -37,6 +80,23 @@ def advance(role: str, order_id: int) -> dict:
         if target is None:
             raise BusinessRuleViolation(
                 "当前状态（%s）不能再推进" % STATE_LABEL.get(current, current)
+            )
+        updated = order_dao.update_status(s, order_id, target, expected_status=current)
+        if updated != 1:
+            raise BusinessRuleViolation("订单状态已被其他操作改变，请刷新后重试")
+        s.commit()
+    return {"order_id": order_id, "from": current, "to": target, "to_label": STATE_LABEL[target]}
+
+
+def recall(role: str, order_id: int) -> dict:
+    with db.open_session(db_user_for_role(role)) as s:
+        current = order_dao.get_status(s, order_id)
+        if current is None:
+            raise ValidationError("订单不存在")
+        target = PREV_STATE.get(current)
+        if target is None:
+            raise BusinessRuleViolation(
+                "当前状态（%s）不能撤回" % STATE_LABEL.get(current, current)
             )
         updated = order_dao.update_status(s, order_id, target, expected_status=current)
         if updated != 1:

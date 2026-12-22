@@ -163,8 +163,19 @@ def today(s) -> str:
     )[0]
 
 
-def list_active_queue(s, limit: int = 20) -> list:
-    """工作台队列：还没走完的订单，先进先出。"""
+def list_active_queue(s, limit: int = 20, status: str = None) -> list:
+    """工作台队列：还没走完的订单，先进先出，支持按单个状态筛选。"""
+    if status:
+        return s.query(
+            """
+            SELECT TOP (?) order_id, order_no, pickup_no, order_status, order_time,
+                   amount_paid
+            FROM tbl_order_header
+            WHERE order_status = ?
+            ORDER BY order_id
+            """,
+            (limit, status),
+        )
     return s.query(
         """
         SELECT TOP (?) order_id, order_no, pickup_no, order_status, order_time,
@@ -175,6 +186,24 @@ def list_active_queue(s, limit: int = 20) -> list:
         """,
         (limit,),
     )
+
+
+def count_active_queue(s) -> dict:
+    """统计工作台所有未完结订单的总数与分状态计数，用于溢出提示与标签徽章。"""
+    rows = s.query(
+        """
+        SELECT order_status, COUNT(*) AS cnt
+        FROM tbl_order_header
+        WHERE order_status IN ('PENDING', 'MAKING', 'READY')
+        GROUP BY order_status
+        """
+    )
+    counts = {"PENDING": 0, "MAKING": 0, "READY": 0}
+    for status, cnt in rows:
+        if status in counts:
+            counts[status] = int(cnt)
+    counts["total"] = counts["PENDING"] + counts["MAKING"] + counts["READY"]
+    return counts
 
 
 def get_status(s, order_id: int):

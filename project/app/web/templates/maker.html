@@ -1,39 +1,136 @@
 {% extends "base.html" %}
 {% block title %}制作工作台{% endblock %}
 {% block content %}
-<h4 class="mb-1">制作工作台</h4>
-<p class="text-muted small">
-  当前岗位 <strong>{{ staff.role }}</strong>（{{ staff.employee_name }} · {{ staff.employee_code }}）。
-  本页所有查询都以该岗位对应的数据库账户执行，越权会直接得到 229。
-</p>
+<div class="kds-page-header">
+  <h1 class="kds-page-title">制作工作台</h1>
+  <p class="kds-page-sub">
+    实时追踪门店饮品制作进度、出餐时效与原料余量
+    <span class="ms-2">· 当前岗位 <strong>{{ staff.role }}</strong>（{{ staff.employee_name }} · {{ staff.employee_code }}）</span>
+  </p>
+</div>
 
-<h6 class="mt-4">待处理订单</h6>
-{% if not queue %}
-  <div class="alert alert-info">当前没有待处理订单。</div>
-{% else %}
-  <div class="table-responsive">
+<section class="kds-card mb-4"
+         id="kds-board"
+         data-queue-url="{{ url_for('maker.queue_snapshot') }}"
+         data-csrf-token="{{ csrf_token() }}"
+         data-active-status="{{ active_status }}"
+         data-latest-order-id="{{ latest_order_id }}"
+         data-server-time="{{ server_time }}">
+  <div class="d-flex align-items-center justify-content-between">
+    <h2 class="kds-section-title">待处理订单</h2>
+  </div>
+
+  <div class="kds-toolbar">
+    <div class="kds-filter-tabs" id="kds-status-tabs" role="tablist" aria-label="订单状态筛选">
+      <button type="button"
+              class="kds-filter-tab {{ 'is-active' if active_status == 'ALL' }}"
+              data-status="ALL"
+              aria-pressed="{{ 'true' if active_status == 'ALL' else 'false' }}">
+        全部 (<span id="kds-count-ALL">{{ total_count }}</span>)
+      </button>
+      <button type="button"
+              class="kds-filter-tab {{ 'is-active' if active_status == 'PENDING' }}"
+              data-status="PENDING"
+              aria-pressed="{{ 'true' if active_status == 'PENDING' else 'false' }}">
+        待制作 (<span id="kds-count-PENDING">{{ status_counts.get('PENDING', 0) }}</span>)
+      </button>
+      <button type="button"
+              class="kds-filter-tab {{ 'is-active' if active_status == 'MAKING' }}"
+              data-status="MAKING"
+              aria-pressed="{{ 'true' if active_status == 'MAKING' else 'false' }}">
+        制作中 (<span id="kds-count-MAKING">{{ status_counts.get('MAKING', 0) }}</span>)
+      </button>
+      <button type="button"
+              class="kds-filter-tab {{ 'is-active' if active_status == 'READY' }}"
+              data-status="READY"
+              aria-pressed="{{ 'true' if active_status == 'READY' else 'false' }}">
+        待取餐 (<span id="kds-count-READY">{{ status_counts.get('READY', 0) }}</span>)
+      </button>
+    </div>
+
+    <div class="kds-toolbar-meta">
+      <span id="kds-overflow-badge"
+            class="kds-pill kds-pill--overflow {{ 'd-none' if overflow_count <= 0 }}">
+        <i class="bi bi-info-circle"></i>
+        <span id="kds-overflow-text">还有 {{ overflow_count }} 单未显示</span>
+      </span>
+
+      <button type="button"
+              id="kds-new-badge"
+              class="kds-pill kds-pill--new d-none"
+              title="点击清除新增提醒">
+        <i class="bi bi-bell-fill"></i>
+        <span id="kds-new-text">新增 0 单</span>
+      </button>
+
+      <span id="kds-sync-status" class="kds-sync-text">刚刚更新</span>
+
+      <button type="button" id="kds-pause-toggle" class="kds-pause-btn">
+        <i class="bi bi-pause-circle" id="kds-pause-icon"></i>
+        <span id="kds-pause-text">暂停刷新</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="kds-error-banner" class="alert alert-warning d-none align-items-center justify-content-between py-2 px-3 mb-3" role="alert">
+    <span><i class="bi bi-wifi-off me-1"></i>自动刷新暂时中断，已静默暂停，当前筛选与操作不受影响。</span>
+    <button type="button" id="kds-retry-btn" class="btn btn-sm btn-outline-secondary ms-2">立即重试</button>
+  </div>
+
+  <div id="kds-empty" class="alert alert-info mb-0 {{ 'd-none' if queue }}">
+    当前没有待处理订单。
+  </div>
+
+  <div id="kds-table-wrap" class="kds-table-wrap {{ 'd-none' if not queue }}">
     <table class="table align-middle">
-      <thead class="table-light">
-        <tr><th>单号</th><th>取餐号</th><th>状态</th><th class="text-end">实付</th><th>下单时间</th><th></th></tr>
-      </thead>
-      <tbody>
-      {% for o in queue %}
+      <thead>
         <tr>
-          <td><code>{{ o[1] }}</code></td>
-          <td>{{ o[2] }}</td>
-          <td><span class="badge bg-primary">{{ states.get(o[3], o[3]) }}</span></td>
-          <td class="text-end">{{ '%.2f'|format(o[5]) }}</td>
-          <td class="text-muted small">{{ o[4]|dtminute }}</td>
+          <th>单号</th>
+          <th>取餐号</th>
+          <th>状态</th>
+          <th>等待时长</th>
+          <th class="text-end">实付</th>
+          <th>下单时间</th>
+          <th class="text-end">操作</th>
+        </tr>
+      </thead>
+      <tbody id="kds-orders-tbody">
+      {% for o in queue %}
+        {% set order_iso = o[4].isoformat() if o[4] and o[4].isoformat is defined else (o[4] or '') %}
+        {% set order_hms = o[4].strftime('%H:%M:%S') if o[4] and o[4].strftime is defined else (o[4]|dtminute) %}
+        <tr data-order-id="{{ o[0] }}" data-status="{{ o[3] }}">
+          <td class="kds-order-no kds-tabular">#{{ o[1] }}</td>
+          <td class="kds-pickup-no kds-tabular">{{ o[2] }}</td>
+          <td>
+            <span class="kds-status-badge kds-status-{{ o[3] }}">{{ states.get(o[3], o[3]) }}</span>
+          </td>
+          <td>
+            <span class="kds-sla-badge" data-order-time="{{ order_iso }}">
+              <i class="bi bi-clock"></i>
+              <span class="kds-sla-text">00:00</span>
+            </span>
+          </td>
+          <td class="text-end kds-tabular">¥{{ '%.2f'|format(o[5]) }}</td>
+          <td class="text-muted small kds-tabular">{{ order_hms }}</td>
           <td class="text-end">
-            <div class="d-flex gap-1 justify-content-end">
+            <div class="d-inline-flex gap-2 justify-content-end">
               <form method="post" action="{{ url_for('maker.advance', order_id=o[0]) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-sm btn-outline-primary" type="submit">推到下一状态</button>
+                <input type="hidden" name="status" class="kds-status-field" value="{{ active_status if active_status != 'ALL' else '' }}">
+                <button class="btn btn-sm btn-primary" type="submit">{{ action_labels.get(o[3], '推到下一状态') }}</button>
               </form>
+              {% if o[3] in prev_states %}
+                <form method="post" action="{{ url_for('maker.recall', order_id=o[0]) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" class="kds-status-field" value="{{ active_status if active_status != 'ALL' else '' }}">
+                  <button class="btn btn-sm btn-outline-secondary" type="submit">撤回</button>
+                </form>
+              {% endif %}
               {% if o[3] == 'PENDING' %}
                 <form method="post" action="{{ url_for('maker.cancel_order', order_id=o[0]) }}"
                       onsubmit="return confirm('取消后原料会退回、积分会扣回，确定取消这张单吗？');">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="status" class="kds-status-field" value="{{ active_status if active_status != 'ALL' else '' }}">
                   <button class="btn btn-sm btn-outline-danger" type="submit">取消</button>
                 </form>
               {% endif %}
@@ -44,96 +141,374 @@
       </tbody>
     </table>
   </div>
-{% endif %}
+</section>
 
-<h6 class="mt-4">
-  需要关注
-  {% if cards.attention %}<span class="section-count">（{{ cards.attention|length }} 个饮品）</span>{% endif %}
-</h6>
-{% if cards.attention %}
-  <div class="table-responsive">
-    <table class="table align-middle">
-      <thead>
-        <tr>
-          <th>饮品</th>
-          {% for cup in cards.cup_names %}<th class="text-end">{{ cup }}</th>{% endfor %}
-          <th>状态</th>
-        </tr>
-      </thead>
-      <tbody>
-      {% for p in cards.attention %}
-        <tr>
-          <td>
-            {{ p.product_name }}
-            <span class="text-muted small">{{ p.product_code }}</span>
-          </td>
-          {% for cup in cards.cup_names %}
-            {% set cell = p.cells.get(cup) %}
-            <td class="text-end">
-              {% if cell %}
-                {% if cell.ingredient_out %}
-                  <span class="badge bg-secondary">原料沽清</span>
-                {% else %}
-                  {{ cell.makeable }}
-                {% endif %}
-              {% else %}
-                <span class="text-muted">—</span>
-              {% endif %}
-            </td>
-          {% endfor %}
-          <td><span class="badge bg-{{ p.status_tone }}">{{ p.status_label }}</span></td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
+<section class="kds-card">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+      <h2 class="kds-section-title">
+        需要关注
+        {% if cards.attention %}<span class="section-count">（{{ cards.attention|length }} 个饮品）</span>{% endif %}
+      </h2>
+    </div>
+    <span class="text-muted small">原料余量低于安全阈值，请及时补货</span>
   </div>
-{% else %}
-  <div class="alert alert-info">全部饮品的原料都够，没有需要特别提醒的。</div>
-{% endif %}
 
-<details class="fold-block">
-  <summary class="fold-summary">
-    <i class="bi bi-list-ul"></i>
-    <span>全部饮品可做量</span>
-    <span class="fold-count">{{ cards.total_products }} 个饮品 · {{ cards.total_rows }} 行</span>
-    <i class="bi bi-chevron-down fold-chevron"></i>
-  </summary>
-
-  <div class="table-responsive">
-    <table class="table align-middle mb-0">
-      <thead>
-        <tr>
-          <th>饮品</th>
-          {% for cup in cards.cup_names %}<th class="text-end">{{ cup }}</th>{% endfor %}
-          <th>状态</th>
-        </tr>
-      </thead>
-      <tbody>
-      {% for p in cards.others %}
-        <tr>
-          <td>
-            {{ p.product_name }}
-            <span class="text-muted small">{{ p.product_code }}</span>
-          </td>
-          {% for cup in cards.cup_names %}
-            {% set cell = p.cells.get(cup) %}
-            <td class="text-end">
-              {% if cell %}
-                {% if cell.ingredient_out %}
-                  <span class="badge bg-secondary">原料沽清</span>
-                {% else %}
-                  {{ cell.makeable }}
-                {% endif %}
-              {% else %}
-                <span class="text-muted">—</span>
-              {% endif %}
+  {% if cards.attention %}
+    <div class="kds-table-wrap">
+      <table class="table align-middle">
+        <thead>
+          <tr>
+            <th>饮品</th>
+            {% for cup in cards.cup_names %}<th class="text-end">{{ cup }}</th>{% endfor %}
+            <th>状态</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for p in cards.attention %}
+          <tr>
+            <td>
+              <span class="fw-medium">{{ p.product_name }}</span>
+              <span class="text-muted small ms-1">{{ p.product_code }}</span>
             </td>
-          {% endfor %}
-          <td><span class="badge bg-{{ p.status_tone }}">{{ p.status_label }}</span></td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</details>
+            {% for cup in cards.cup_names %}
+              {% set cell = p.cells.get(cup) %}
+              <td class="text-end kds-tabular">
+                {% if cell %}
+                  {% if cell.ingredient_out %}
+                    <span class="badge bg-secondary">原料沽清</span>
+                  {% else %}
+                    {{ cell.makeable }}
+                  {% endif %}
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+            <td><span class="badge bg-{{ p.status_tone }}">{{ p.status_label }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-info mb-0">全部饮品的原料都够，没有需要特别提醒的。</div>
+  {% endif %}
+
+  <details class="fold-block">
+    <summary class="fold-summary">
+      <i class="bi bi-list-ul"></i>
+      <span>全部饮品可做量</span>
+      <span class="fold-count">{{ cards.total_products }} 个饮品 · {{ cards.total_rows }} 行</span>
+      <i class="bi bi-chevron-down fold-chevron"></i>
+    </summary>
+
+    <div class="kds-table-wrap mt-2">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>饮品</th>
+            {% for cup in cards.cup_names %}<th class="text-end">{{ cup }}</th>{% endfor %}
+            <th>状态</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for p in cards.others %}
+          <tr>
+            <td>
+              {{ p.product_name }}
+              <span class="text-muted small">{{ p.product_code }}</span>
+            </td>
+            {% for cup in cards.cup_names %}
+              {% set cell = p.cells.get(cup) %}
+              <td class="text-end kds-tabular">
+                {% if cell %}
+                  {% if cell.ingredient_out %}
+                    <span class="badge bg-secondary">原料沽清</span>
+                  {% else %}
+                    {{ cell.makeable }}
+                  {% endif %}
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+            <td><span class="badge bg-{{ p.status_tone }}">{{ p.status_label }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const board = document.getElementById("kds-board");
+  if (!board) return;
+
+  const queueUrl = board.dataset.queueUrl;
+  const csrfToken = board.dataset.csrfToken || "";
+  let activeStatus = board.dataset.activeStatus || "ALL";
+  let knownMaxOrderId = parseInt(board.dataset.latestOrderId || "0", 10) || 0;
+  let newOrderCount = 0;
+  let isPaused = false;
+  let isFetching = false;
+  let serverOffsetMs = 0;
+
+  if (board.dataset.serverTime) {
+    const parsedServer = Date.parse(board.dataset.serverTime);
+    if (!Number.isNaN(parsedServer)) {
+      serverOffsetMs = Date.now() - parsedServer;
+    }
+  }
+
+  const tbody = document.getElementById("kds-orders-tbody");
+  const tableWrap = document.getElementById("kds-table-wrap");
+  const emptyBox = document.getElementById("kds-empty");
+  const overflowBadge = document.getElementById("kds-overflow-badge");
+  const overflowText = document.getElementById("kds-overflow-text");
+  const newBadge = document.getElementById("kds-new-badge");
+  const newText = document.getElementById("kds-new-text");
+  const syncStatus = document.getElementById("kds-sync-status");
+  const pauseBtn = document.getElementById("kds-pause-toggle");
+  const pauseIcon = document.getElementById("kds-pause-icon");
+  const pauseText = document.getElementById("kds-pause-text");
+  const errorBanner = document.getElementById("kds-error-banner");
+  const retryBtn = document.getElementById("kds-retry-btn");
+  const filterTabs = document.querySelectorAll(".kds-filter-tab");
+
+  function pad2(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatWait(seconds) {
+    const clamped = Math.max(0, Math.floor(seconds));
+    const mins = Math.floor(clamped / 60);
+    const secs = clamped % 60;
+    return pad2(mins) + ":" + pad2(secs);
+  }
+
+  function tickTimers() {
+    const nowServerMs = Date.now() - serverOffsetMs;
+    const badges = tbody.querySelectorAll(".kds-sla-badge");
+    badges.forEach(function (badge) {
+      const raw = badge.dataset.orderTime;
+      if (!raw) return;
+      const orderMs = Date.parse(raw);
+      if (Number.isNaN(orderMs)) return;
+      const elapsedSec = Math.max(0, Math.floor((nowServerMs - orderMs) / 1000));
+      const textEl = badge.querySelector(".kds-sla-text");
+      if (textEl) {
+        textEl.textContent = formatWait(elapsedSec);
+      }
+      badge.classList.remove("kds-sla-amber", "kds-sla-red");
+      if (elapsedSec >= 600) {
+        badge.classList.add("kds-sla-red");
+      } else if (elapsedSec >= 300) {
+        badge.classList.add("kds-sla-amber");
+      }
+    });
+  }
+
+  function setPausedUI(paused) {
+    isPaused = paused;
+    if (paused) {
+      pauseBtn.classList.add("is-paused");
+      pauseIcon.className = "bi bi-play-circle";
+      pauseText.textContent = "恢复刷新";
+      syncStatus.textContent = "已暂停";
+    } else {
+      pauseBtn.classList.remove("is-paused");
+      pauseIcon.className = "bi bi-pause-circle";
+      pauseText.textContent = "暂停刷新";
+    }
+  }
+
+  function renderRow(row) {
+    const statusHidden = activeStatus !== "ALL" ? activeStatus : "";
+    const actions = [];
+    if (row.next_action_label) {
+      actions.push(
+        '<form method="post" action="' + escapeHtml(row.next_url) + '">' +
+          '<input type="hidden" name="csrf_token" value="' + escapeHtml(csrfToken) + '">' +
+          '<input type="hidden" name="status" class="kds-status-field" value="' + escapeHtml(statusHidden) + '">' +
+          '<button class="btn btn-sm btn-primary" type="submit">' + escapeHtml(row.next_action_label) + "</button>" +
+        "</form>"
+      );
+    }
+    if (row.can_recall) {
+      actions.push(
+        '<form method="post" action="' + escapeHtml(row.recall_url) + '">' +
+          '<input type="hidden" name="csrf_token" value="' + escapeHtml(csrfToken) + '">' +
+          '<input type="hidden" name="status" class="kds-status-field" value="' + escapeHtml(statusHidden) + '">' +
+          '<button class="btn btn-sm btn-outline-secondary" type="submit">撤回</button>' +
+        "</form>"
+      );
+    }
+    if (row.can_cancel) {
+      actions.push(
+        '<form method="post" action="' + escapeHtml(row.cancel_url) + '" ' +
+          "onsubmit=\"return confirm('取消后原料会退回、积分会扣回，确定取消这张单吗？');\">" +
+          '<input type="hidden" name="csrf_token" value="' + escapeHtml(csrfToken) + '">' +
+          '<input type="hidden" name="status" class="kds-status-field" value="' + escapeHtml(statusHidden) + '">' +
+          '<button class="btn btn-sm btn-outline-danger" type="submit">取消</button>' +
+        "</form>"
+      );
+    }
+
+    return (
+      '<tr data-order-id="' + row.order_id + '" data-status="' + escapeHtml(row.order_status) + '">' +
+        '<td class="kds-order-no kds-tabular">#' + escapeHtml(row.order_no) + "</td>" +
+        '<td class="kds-pickup-no kds-tabular">' + escapeHtml(row.pickup_no) + "</td>" +
+        '<td><span class="kds-status-badge kds-status-' + escapeHtml(row.order_status) + '">' + escapeHtml(row.status_label) + "</span></td>" +
+        '<td><span class="kds-sla-badge" data-order-time="' + escapeHtml(row.order_time) + '">' +
+          '<i class="bi bi-clock"></i> <span class="kds-sla-text">00:00</span>' +
+        "</span></td>" +
+        '<td class="text-end kds-tabular">¥' + Number(row.amount_paid).toFixed(2) + "</td>" +
+        '<td class="text-muted small kds-tabular">' + escapeHtml(row.order_time_display) + "</td>" +
+        '<td class="text-end"><div class="d-inline-flex gap-2 justify-content-end">' + actions.join("") + "</div></td>" +
+      "</tr>"
+    );
+  }
+
+  function applySnapshot(data, isManualFilter) {
+    if (data.server_time) {
+      const parsed = Date.parse(data.server_time);
+      if (!Number.isNaN(parsed)) {
+        serverOffsetMs = Date.now() - parsed;
+      }
+    }
+
+    const counts = data.counts || {};
+    document.getElementById("kds-count-ALL").textContent = String(data.total || 0);
+    document.getElementById("kds-count-PENDING").textContent = String(counts.PENDING || 0);
+    document.getElementById("kds-count-MAKING").textContent = String(counts.MAKING || 0);
+    document.getElementById("kds-count-READY").textContent = String(counts.READY || 0);
+
+    const overflow = data.overflow || 0;
+    if (overflow > 0) {
+      overflowText.textContent = "还有 " + overflow + " 单未显示";
+      overflowBadge.classList.remove("d-none");
+    } else {
+      overflowBadge.classList.add("d-none");
+    }
+
+    const rows = data.rows || [];
+    if (!isManualFilter && knownMaxOrderId > 0) {
+      const incoming = rows.filter(function (r) { return r.order_id > knownMaxOrderId; }).length;
+      if (incoming > 0) {
+        newOrderCount += incoming;
+        newText.textContent = "新增 " + newOrderCount + " 单";
+        newBadge.classList.remove("d-none");
+      }
+    }
+    if ((data.latest_order_id || 0) > knownMaxOrderId) {
+      knownMaxOrderId = data.latest_order_id;
+    }
+
+    const focusedInsideTable = tableWrap.contains(document.activeElement);
+    if (!focusedInsideTable || isManualFilter) {
+      if (rows.length === 0) {
+        tbody.innerHTML = "";
+        tableWrap.classList.add("d-none");
+        emptyBox.classList.remove("d-none");
+      } else {
+        tbody.innerHTML = rows.map(renderRow).join("");
+        emptyBox.classList.add("d-none");
+        tableWrap.classList.remove("d-none");
+      }
+      tickTimers();
+    }
+
+    errorBanner.classList.add("d-none");
+    errorBanner.classList.remove("d-flex");
+    if (!isPaused) {
+      syncStatus.textContent = "刚刚更新";
+    }
+  }
+
+  async function pollQueue(isManualFilter) {
+    if (isFetching) return;
+    isFetching = true;
+    try {
+      const url = activeStatus && activeStatus !== "ALL"
+        ? queueUrl + "?status=" + encodeURIComponent(activeStatus)
+        : queueUrl;
+      const resp = await fetch(url, {
+        headers: { "Accept": "application/json" },
+        credentials: "same-origin"
+      });
+      if (!resp.ok) {
+        throw new Error("HTTP " + resp.status);
+      }
+      const data = await resp.json();
+      applySnapshot(data, Boolean(isManualFilter));
+    } catch (_err) {
+      setPausedUI(true);
+      errorBanner.classList.remove("d-none");
+      errorBanner.classList.add("d-flex");
+    } finally {
+      isFetching = false;
+    }
+  }
+
+  filterTabs.forEach(function (tab) {
+    tab.addEventListener("click", function () {
+      const nextStatus = tab.dataset.status || "ALL";
+      activeStatus = nextStatus;
+      filterTabs.forEach(function (t) {
+        const active = t.dataset.status === activeStatus;
+        t.classList.toggle("is-active", active);
+        t.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      const nextUrl = activeStatus === "ALL"
+        ? window.location.pathname
+        : window.location.pathname + "?status=" + encodeURIComponent(activeStatus);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, "", nextUrl);
+      }
+      pollQueue(true);
+    });
+  });
+
+  pauseBtn.addEventListener("click", function () {
+    setPausedUI(!isPaused);
+    if (!isPaused) {
+      errorBanner.classList.add("d-none");
+      errorBanner.classList.remove("d-flex");
+      pollQueue(false);
+    }
+  });
+
+  retryBtn.addEventListener("click", function () {
+    setPausedUI(false);
+    pollQueue(true);
+  });
+
+  newBadge.addEventListener("click", function () {
+    newOrderCount = 0;
+    newBadge.classList.add("d-none");
+  });
+
+  tickTimers();
+  window.setInterval(tickTimers, 1000);
+  window.setInterval(function () {
+    if (!isPaused) {
+      pollQueue(false);
+    }
+  }, 10000);
+})();
+</script>
 {% endblock %}

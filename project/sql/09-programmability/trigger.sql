@@ -126,10 +126,10 @@ GO
  *    订单状态机库层守卫（AFTER UPDATE）：
  *      - 仅当修改 order_status 时触发检查（兼防自更新递归）；
  *      - 终态 COMPLETED / CANCELLED / ABANDONED 不可变更状态（THROW 51521）；
- *      - 只允许 5 条合法正向流转（THROW 51522）：
+ *      - 只允许 5 条合法正向流转 + 2 条单步撤回流转（THROW 51522）：
  *          PENDING → MAKING | CANCELLED
- *          MAKING  → READY
- *          READY   → COMPLETED | ABANDONED
+ *          MAKING  → READY | PENDING（单步撤回）
+ *          READY   → COMPLETED | ABANDONED | MAKING（单步撤回）
  *      - 流转至 COMPLETED 时，先做四条数据完整性校验（ISSUE-027 决策 2）：
  *          无明细 51523 / 明细数量非正 51524 / 金额与明细不一致 51525 / 无扣料流水 51526；
  *      - 流转至 COMPLETED 且 finish_time 为空时，自动补全 finish_time。
@@ -165,8 +165,8 @@ BEGIN
         WHERE i.order_status <> d.order_status
           AND NOT (
               (d.order_status = 'PENDING' AND i.order_status IN ('MAKING', 'CANCELLED'))
-           OR (d.order_status = 'MAKING'  AND i.order_status = 'READY')
-           OR (d.order_status = 'READY'   AND i.order_status IN ('COMPLETED', 'ABANDONED'))
+           OR (d.order_status = 'MAKING'  AND i.order_status IN ('READY', 'PENDING'))
+           OR (d.order_status = 'READY'   AND i.order_status IN ('COMPLETED', 'ABANDONED', 'MAKING'))
           )
     )
         THROW 51522, N'【触发器】非法订单状态流转，已拦截。', 1;
