@@ -43,7 +43,7 @@ GO
 
 DECLARE @pass_count INT = 0;
 DECLARE @fail_count INT = 0;
-DECLARE @total_tests INT = 22;
+DECLARE @total_tests INT = 23;
 
 -- 测试辅助变量
 DECLARE @test_member_id INT;
@@ -834,6 +834,54 @@ BEGIN
         CAST(@x_p_amt AS VARCHAR(20)), @x_a_cups, @x_b_cups, @x_c_cups, @x_p_cups,
         CAST(@x_c_amt AS VARCHAR(20)), CAST(@x_disc AS VARCHAR(20)),
         CAST(@sales_amt AS VARCHAR(20)));
+    SET @fail_count = @fail_count + 1;
+END;
+
+/* ------------------------------------------------------------
+ * TC-23 制作员活跃队列过滤覆盖索引（ix_order_header_active_queue）
+ *   验证 dbo.tbl_order_header 上存在已启用的非聚集过滤覆盖索引：
+ *   - has_filter = 1 且过滤条件包含 PENDING / MAKING / READY
+ *   - 键列：order_id（1 列）
+ *   - 包含列：order_no, pickup_no, order_status, order_time, amount_paid（5 列）
+ * ------------------------------------------------------------ */
+PRINT N'【TC-23】活跃队列索引：校验 ix_order_header_active_queue 存在、带过滤且覆盖全部 6 列 ...';
+DECLARE @tc23_idx_ok INT = 0, @tc23_key_cnt INT = 0, @tc23_inc_cnt INT = 0, @tc23_total_col_cnt INT = 0;
+
+SELECT @tc23_idx_ok = COUNT(*)
+FROM sys.indexes
+WHERE object_id = OBJECT_ID(N'dbo.tbl_order_header')
+  AND name = N'ix_order_header_active_queue'
+  AND type = 2
+  AND is_disabled = 0
+  AND has_filter = 1
+  AND filter_definition LIKE N'%PENDING%'
+  AND filter_definition LIKE N'%MAKING%'
+  AND filter_definition LIKE N'%READY%';
+
+SELECT
+    @tc23_key_cnt = ISNULL(SUM(CASE WHEN ic.is_included_column = 0 AND c.name = N'order_id' THEN 1 ELSE 0 END), 0),
+    @tc23_inc_cnt = ISNULL(SUM(CASE WHEN ic.is_included_column = 1
+                                     AND c.name IN (N'order_no', N'pickup_no', N'order_status', N'order_time', N'amount_paid')
+                                    THEN 1 ELSE 0 END), 0),
+    @tc23_total_col_cnt = COUNT(*)
+FROM sys.indexes i
+JOIN sys.index_columns ic
+    ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+JOIN sys.columns c
+    ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+WHERE i.object_id = OBJECT_ID(N'dbo.tbl_order_header')
+  AND i.name = N'ix_order_header_active_queue';
+
+IF @tc23_idx_ok = 1 AND @tc23_key_cnt = 1 AND @tc23_inc_cnt = 5 AND @tc23_total_col_cnt = 6
+BEGIN
+    PRINT N'  --> ✅ 【PASS】ix_order_header_active_queue 已启用、带活跃状态过滤条件，且完整覆盖 6 列（1 键列 + 5 包含列）。';
+    SET @pass_count = @pass_count + 1;
+END
+ELSE
+BEGIN
+    PRINT FORMATMESSAGE(
+        N'  --> ❌ 【FAIL】ix_order_header_active_queue 校验失败！idx_ok=%d, key_cnt=%d/1, inc_cnt=%d/5, total_cols=%d/6',
+        @tc23_idx_ok, @tc23_key_cnt, @tc23_inc_cnt, @tc23_total_col_cnt);
     SET @fail_count = @fail_count + 1;
 END;
 

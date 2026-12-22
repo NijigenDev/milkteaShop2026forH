@@ -19,9 +19,9 @@
  *   ❌ 不建：**小字典表**上的外键 —— 表只有几行到几十行，
  *            全表扫描比索引查找还快，建了反而是负担
  *
- * 【本脚本 21 个索引】
+ * 【本脚本 22 个索引】
  *   19 个建在外键列上（连接路径）
- *    2 个建在日期/时间列上（统计视图与台账查询驱动）
+ *    3 个查询驱动索引（统计视图、台账查询与制作员活跃队列）
  *
  * 【执行方式】
  *   sqlcmd -S .\SQLEXPRESS -E -i project/sql/03-indexes/indexes.sql
@@ -30,6 +30,8 @@
 USE milktea_shop;
 GO
 
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 SET NOCOUNT ON;
 GO
 
@@ -148,9 +150,9 @@ CREATE INDEX ix_stock_ledger_purchase_order
     ON tbl_stock_ledger (purchase_order_id);
 
 /* ============================================================
- * 二、查询驱动索引（2 个）
+ * 二、查询驱动索引（3 个）
  *
- * 这两个不是外键列，而是**统计视图与台账查询**的过滤条件。
+ * 这三个不是外键列，而是**统计视图、台账查询与制作员活跃队列**的过滤条件。
  * ============================================================ */
 
 -- 日销统计：按营业日聚合订单（第 4 周统计视图的主力条件）
@@ -160,9 +162,15 @@ CREATE INDEX ix_order_header_business_date
 -- 台账时间轴：按时间区间查流水（对账、经营日报）
 CREATE INDEX ix_stock_ledger_ledger_time
     ON tbl_stock_ledger (ledger_time);
+
+-- 制作员活跃队列：过滤覆盖索引，仅扫描未完结订单且免回表（order_dao.list_active_queue）
+CREATE NONCLUSTERED INDEX ix_order_header_active_queue
+    ON dbo.tbl_order_header (order_id)
+    INCLUDE (order_no, pickup_no, order_status, order_time, amount_paid)
+    WHERE order_status IN ('PENDING', 'MAKING', 'READY');
 GO
 
-PRINT N'【索引】21 个已创建。';
+PRINT N'【索引】22 个已创建。';
 GO
 
 /* ============================================================
