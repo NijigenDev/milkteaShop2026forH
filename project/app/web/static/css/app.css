@@ -60,32 +60,8 @@ body {
 }
 
 /* ---------- 顶部应用栏（MD3 top app bar） ---------- */
-.navbar {
-  background-color: var(--md-surface) !important;
-  border-bottom: 1px solid var(--md-outline-variant);
-  box-shadow: var(--md-e1);
-  min-height: 64px;
-}
-
-.navbar-brand {
-  font-weight: 500;
-  font-size: 1.375rem;
-  color: var(--md-on-surface) !important;
-  letter-spacing: .15px;
-}
-
 .navbar-brand i {
   color: var(--md-primary);
-}
-
-.navbar .nav-link {
-  color: var(--md-on-surface-variant) !important;
-  font-size: .875rem;
-  font-weight: 500;
-  letter-spacing: .1px;
-  padding: .5rem .875rem !important;
-  border-radius: 999px;
-  transition: background-color .15s ease;
 }
 
 .navbar .nav-link:hover,
@@ -100,29 +76,9 @@ body {
   vertical-align: -.1em;
 }
 
-.navbar-text {
-  color: var(--md-on-surface-variant) !important;
-  font-size: .8125rem;
-}
-
 /* ---------- 卡片 ---------- */
-.card {
-  background-color: var(--md-surface);
-  border: 1px solid var(--md-outline-variant);
-  border-radius: 16px;
-  box-shadow: var(--md-e1);
-  overflow: hidden;
-}
-
 .card-body {
   padding: 1.25rem 1.5rem;
-}
-
-.card-title {
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--md-primary);
-  letter-spacing: .1px;
 }
 
 /* ---------- 按钮（MD3 filled / tonal / text） ---------- */
@@ -154,12 +110,6 @@ body {
   box-shadow: var(--md-e2);
 }
 
-.btn-outline-primary {
-  color: var(--md-primary);
-  border-color: var(--md-outline);
-  background-color: transparent;
-}
-
 .btn-outline-primary:hover {
   background-color: var(--md-primary-container);
   color: var(--md-on-primary-container);
@@ -180,12 +130,6 @@ body {
   border-color: var(--md-outline);
 }
 
-.btn-outline-danger {
-  color: var(--md-error);
-  border-color: var(--md-outline);
-  background-color: transparent;
-}
-
 .btn-outline-danger:hover {
   background-color: var(--md-error-container);
   color: var(--md-error);
@@ -197,24 +141,7 @@ body {
   border-color: var(--md-on-surface);
 }
 
-.btn-sm {
-  padding: .3rem .9rem;
-  font-size: .8125rem;
-}
-
 /* ---------- 表格 ---------- */
-.table {
-  --bs-table-bg: transparent;
-  color: var(--md-on-surface);
-  border-color: var(--md-outline-variant);
-}
-
-.table > :not(caption) > * > * {
-  padding: .6rem .75rem;
-  border-bottom-color: var(--md-outline-variant);
-  background-color: transparent;
-}
-
 .table thead th,
 .table thead.table-light th {
   background-color: var(--md-surface-variant);
@@ -230,57 +157,10 @@ body {
   background-color: rgba(20, 107, 86, .05);
 }
 
-.table-responsive {
-  border-radius: 12px;
-}
-
 /* ---------- 表单（MD3 filled field 的简化实现） ---------- */
-.form-label {
-  font-size: .8125rem;
-  font-weight: 500;
-  color: var(--md-on-surface-variant);
-  margin-bottom: .25rem;
-}
-
-.form-control,
-.form-select {
-  background-color: var(--md-surface-variant);
-  border: 1px solid transparent;
-  border-bottom: 1px solid var(--md-outline);
-  border-radius: 8px 8px 4px 4px;
-  color: var(--md-on-surface);
-  box-shadow: none;
-  transition: box-shadow .15s ease, background-color .15s ease;
-}
-
-.form-control:focus,
-.form-select:focus {
-  background-color: var(--md-surface-variant);
-  border-color: transparent;
-  border-bottom-color: var(--md-primary);
-  box-shadow: inset 0 -2px 0 var(--md-primary);
-  outline: none;
-}
-
-.form-control::placeholder {
-  color: var(--md-on-surface-variant);
-  opacity: .55;
-}
-
-.form-control-sm,
-.form-select-sm {
-  font-size: .8125rem;
-  padding: .25rem .5rem;
-}
-
 .form-text {
   font-size: .75rem;
   color: var(--md-on-surface-variant);
-}
-
-.form-check-input:checked {
-  background-color: var(--md-primary);
-  border-color: var(--md-primary);
 }
 
 /* ---------- 提示条（MD3 tonal container + 左侧强调） ---------- */
@@ -305,12 +185,6 @@ body {
   color: #601410;
 }
 
-.alert-info {
-  background-color: #e3f2fd;
-  border-left-color: #1565c0;
-  color: #0d3c61;
-}
-
 .alert-warning {
   background-color: #fff4e0;
   border-left-color: #e08b00;
@@ -320,35 +194,6 @@ body {
 .alert-heading {
   font-size: .9375rem;
   font-weight: 500;
-}
-
-/* ---------- 徽章（MD3 pill） ---------- */
-.badge {
-  border-radius: 999px;
-  font-weight: 500;
-  font-size: .75rem;
-  padding: .3rem .6rem;
-  letter-spacing: .2px;
-}
-
-.badge.bg-success {
-  background-color: #e8f5e9;
-  color: #1b5e20;
-}
-
-.badge.bg-warning {
-  background-color: #fff4e0;
-  color: #6b4700;
-}
-
-.badge.bg-secondary {
-  background-color: var(--md-secondary-container);
-  color: var(--md-on-surface-variant);
-}
-
-.badge.bg-primary {
-  background-color: var(--md-primary-container);
-  color: var(--md-on-primary-container);
 }
 
 /* ---------- 登录页品牌图（透明底 PNG，压在功能卡片上方） ---------- */
@@ -437,12 +282,6 @@ body {
 }
 
 /* ---------- 其他细节 ---------- */
-.display-6 {
-  color: var(--md-primary);
-  font-weight: 500;
-  letter-spacing: -.5px;
-}
-
 code {
   color: var(--md-active);
   background-color: var(--md-surface-variant);
@@ -452,11 +291,6 @@ code {
 
 .text-muted {
   color: var(--md-on-surface-variant) !important;
-}
-
-.list-group-item {
-  border-color: var(--md-outline-variant);
-  background-color: var(--md-surface);
 }
 
 .small {
@@ -954,12 +788,14 @@ h6:not(.card-title) {
   background-color: var(--md-surface) !important;
   border-bottom: 1px solid var(--md-outline-variant);
   box-shadow: none;
+  min-height: 64px;
   padding-top: .5rem;
   padding-bottom: .5rem;
 }
 
 .navbar-brand {
   font-weight: 500;
+  font-size: 1.375rem;
   color: var(--md-primary) !important;
   letter-spacing: .01em;
 }
@@ -971,8 +807,10 @@ h6:not(.card-title) {
   margin: 0 .1rem;
   padding: .4rem .85rem !important;
   border-radius: 999px;
-  color: var(--md-on-surface-variant);
+  color: var(--md-on-surface-variant) !important;
   font-size: .9375rem;
+  font-weight: 500;
+  letter-spacing: .1px;
   transition: background-color .15s ease, color .15s ease;
 }
 
@@ -1007,8 +845,10 @@ main.container {
 }
 
 .table {
+  --bs-table-bg: transparent;
   margin-bottom: 0;
   color: var(--md-on-surface);
+  border-color: var(--md-outline-variant);
   vertical-align: middle;
 }
 
@@ -1022,6 +862,7 @@ main.container {
   border-left: 0;
   border-right: 0;
   padding: .55rem .9rem;
+  background-color: transparent;
 }
 
 .table > thead th {
@@ -1075,8 +916,10 @@ main.container {
 .form-control:focus,
 .form-select:focus {
   background-color: #d7e8e2;
+  border-color: transparent;
   border-bottom: 2px solid var(--md-primary);
   box-shadow: none;
+  outline: none;
   padding-bottom: calc(.7rem - 1px);
   color: var(--md-on-surface);
 }
@@ -1223,9 +1066,11 @@ main.container {
 
 /* --- 卡片与列表 --- */
 .card {
+  background-color: var(--md-surface);
   border: 1px solid var(--md-outline-variant);
   border-radius: 16px;
   box-shadow: var(--md-e1);
+  overflow: hidden;
 }
 
 .shadow-sm {
@@ -1248,6 +1093,8 @@ main.container {
 }
 
 .list-group-item {
+  border-color: var(--md-outline-variant);
+  background-color: var(--md-surface);
   padding: .85rem 1.1rem;
   font-size: .9375rem;
 }
