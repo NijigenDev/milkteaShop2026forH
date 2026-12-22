@@ -3,6 +3,7 @@
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 
 from service import auth
+from web.form_recovery import LOGIN_RECOVERABLE_ERRORS, pop_draft, recover_form_error
 
 bp = Blueprint("auth", __name__)
 
@@ -21,12 +22,20 @@ def login():
     if request.method == "POST":
         phone = request.form.get("phone", "")
         password = request.form.get("password", "")
-        member = auth.login(phone, password)
+        try:
+            member = auth.login(phone, password)
+        except LOGIN_RECOVERABLE_ERRORS as exc:
+            return recover_form_error(
+                exc,
+                "auth.login",
+                draft_key="auth.login",
+                draft_data={"phone": phone.strip()},
+            )
         session.clear()
         session.permanent = True
         session["member"] = member
         return redirect(url_for("member.menu"))
-    return render_template("login.html")
+    return render_template("login.html", draft=pop_draft("auth.login"))
 
 
 @bp.route("/staff/login", methods=["GET", "POST"])
@@ -34,7 +43,15 @@ def staff_login():
     if request.method == "POST":
         code = request.form.get("employee_code", "")
         password = request.form.get("password", "")
-        staff = auth.login_employee(code, password)
+        try:
+            staff = auth.login_employee(code, password)
+        except LOGIN_RECOVERABLE_ERRORS as exc:
+            return recover_form_error(
+                exc,
+                "auth.staff_login",
+                draft_key="auth.staff_login",
+                draft_data={"employee_code": code.strip()},
+            )
         session.clear()
         session.permanent = True
         session["staff"] = staff
@@ -44,10 +61,11 @@ def staff_login():
         # 岗位存在但界面还没做：明确告知，而不是跳到别的岗位拿一个 403
         flash("当前岗位（%s）暂未开通工作台。" % staff["role"], "error")
         return redirect(url_for("auth.staff_login"))
-    return render_template("staff_login.html")
+    return render_template("staff_login.html", draft=pop_draft("auth.staff_login"))
 
 
 @bp.route("/logout", methods=["POST"])
 def logout():
+    was_staff = bool(session.get("staff"))
     session.clear()
-    return redirect(url_for("auth.login"))
+    return redirect(url_for("auth.staff_login" if was_staff else "auth.login"))

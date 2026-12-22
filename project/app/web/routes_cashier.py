@@ -8,6 +8,13 @@ import logging
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from service import cashier
+from web.form_recovery import (
+    RECOVERABLE_ERRORS,
+    build_cart_draft,
+    clear_draft,
+    pop_draft,
+    recover_form_error,
+)
 from web.routes_member import _parse_items
 from web.security import current_staff, staff_required
 
@@ -20,14 +27,26 @@ bp = Blueprint("cashier", __name__)
 def index():
     staff = current_staff()
     data = cashier.menu_data(staff["role"])
-    return render_template("cashier.html", staff=staff, **data)
+    return render_template("cashier.html", staff=staff, draft=pop_draft("cashier.index"), **data)
 
 
 @bp.route("/cashier/order", methods=["POST"])
 @staff_required("CASHIER", "MANAGER")
 def place_order():
     staff = current_staff()
-    result = cashier.place(staff["role"], request.form.get("member_phone"), _parse_items(request.form))
+    member_phone = (request.form.get("member_phone") or "").strip()
+    items = []
+    try:
+        items = _parse_items(request.form)
+        result = cashier.place(staff["role"], member_phone, items)
+    except RECOVERABLE_ERRORS as exc:
+        return recover_form_error(
+            exc,
+            "cashier.index",
+            draft_key="cashier.index",
+            draft_data={"member_phone": member_phone, "items": build_cart_draft(items)},
+        )
+    clear_draft("cashier.index")
     who = result["member"]["member_name"] if result["member"] else "散客"
     log.info("收银下单 order_no=%s member=%s", result["order_no"], who)
     flash(

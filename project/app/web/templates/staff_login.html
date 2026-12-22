@@ -14,7 +14,8 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="md-field mb-3">
             <input class="md-input" id="employee_code" name="employee_code"
-                   maxlength="10" required placeholder=" " autocomplete="username">
+                   maxlength="10" required placeholder=" " autocomplete="username"
+                   value="{{ (draft or {}).get('employee_code', '') }}">
             <label class="md-label" for="employee_code">工号</label>
             <div class="md-support">演示环境：口令为小写工号。</div>
           </div>

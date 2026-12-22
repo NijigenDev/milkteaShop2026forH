@@ -112,6 +112,8 @@
   </table>
 </div>
 
+{% set edit_draft = (draft or {}).get('edit') %}
+{% set create_draft = (draft or {}).get('create') %}
 <h6 class="mt-4">商品档案（{{ products|length }} 个）</h6>
 <div class="table-responsive">
   <table class="table align-middle">
@@ -136,17 +138,20 @@
         </td>
         <td>
           <div class="d-flex flex-wrap gap-1 align-items-center">
+            {% set row_edit = edit_draft if edit_draft and edit_draft.product_id == p[0]|string else None %}
+            {% set row_status = row_edit.product_status if row_edit else p[5] %}
             <form class="d-flex gap-1" method="post"
                   action="{{ url_for('manager.edit_product', product_id=p[0]) }}">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input class="form-control form-control-sm" name="product_name" value="{{ p[2] }}"
+              <input class="form-control form-control-sm" name="product_name"
+                     value="{{ row_edit.product_name if row_edit else p[2] }}"
                      style="width:8rem" aria-label="商品名称">
               <input class="form-control form-control-sm text-end" name="base_price"
-                     value="{{ '%.2f'|format(p[4]) }}" style="width:5rem" aria-label="单价">
+                     value="{{ row_edit.base_price if row_edit else '%.2f'|format(p[4]) }}" style="width:5rem" aria-label="单价">
               <select class="form-select form-select-sm" name="product_status"
                       style="width:6rem" aria-label="状态">
                 {% for code, label in statuses.items() %}
-                  <option value="{{ code }}" {% if p[5] == code %}selected{% endif %}>{{ label }}</option>
+                  <option value="{{ code }}" {% if row_status == code %}selected{% endif %}>{{ label }}</option>
                 {% endfor %}
               </select>
               <button class="btn btn-sm btn-outline-primary" type="submit">保存</button>
@@ -169,30 +174,32 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="col-auto">
     <label class="form-label small mb-1" for="product_code">编码</label>
-    <input class="form-control form-control-sm" id="product_code" name="product_code" style="width:8rem">
+    <input class="form-control form-control-sm" id="product_code" name="product_code"
+           value="{{ create_draft.product_code if create_draft else '' }}" style="width:8rem">
   </div>
   <div class="col-auto">
     <label class="form-label small mb-1" for="product_name">名称</label>
-    <input class="form-control form-control-sm" id="product_name" name="product_name" style="width:12rem">
+    <input class="form-control form-control-sm" id="product_name" name="product_name"
+           value="{{ create_draft.product_name if create_draft else '' }}" style="width:12rem">
   </div>
   <div class="col-auto">
     <label class="form-label small mb-1" for="category_id">分类</label>
     <select class="form-select form-select-sm" id="category_id" name="category_id" style="width:9rem">
       {% for c in categories %}
-        <option value="{{ c[0] }}">{{ c[2] }}</option>
+        <option value="{{ c[0] }}"{% if create_draft and create_draft.category_id == c[0]|string %} selected{% endif %}>{{ c[2] }}</option>
       {% endfor %}
     </select>
   </div>
   <div class="col-auto">
     <label class="form-label small mb-1" for="base_price">单价</label>
     <input class="form-control form-control-sm text-end" id="base_price" name="base_price"
-           value="0.00" style="width:6rem">
+           value="{{ create_draft.base_price if create_draft else '0.00' }}" style="width:6rem">
   </div>
   <div class="col-auto">
     <label class="form-label small mb-1" for="product_status">状态</label>
     <select class="form-select form-select-sm" id="product_status" name="product_status" style="width:6.5rem">
       {% for code, label in statuses.items() %}
-        <option value="{{ code }}">{{ label }}</option>
+        <option value="{{ code }}"{% if create_draft and create_draft.product_status == code %} selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select>
   </div>

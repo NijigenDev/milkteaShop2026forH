@@ -9,6 +9,7 @@ import logging
 from flask import Blueprint, flash, redirect, render_template, url_for
 
 from service import catalog, maker, ordering
+from web.form_recovery import RECOVERABLE_ERRORS, recover_form_error
 from web.security import current_staff, staff_required
 
 log = logging.getLogger(__name__)
@@ -33,7 +34,10 @@ def board():
 @staff_required("MAKER", "MANAGER")
 def advance(order_id: int):
     staff = current_staff()
-    result = maker.advance(staff["role"], order_id)
+    try:
+        result = maker.advance(staff["role"], order_id)
+    except RECOVERABLE_ERRORS as exc:
+        return recover_form_error(exc, "maker.board")
     log.info(
         "订单状态推进 order_id=%s %s -> %s",
         order_id,
@@ -48,7 +52,10 @@ def advance(order_id: int):
 def cancel_order(order_id: int):
     """店员代取消 —— 散客单没有会员账号，只能由这里撤掉。"""
     staff = current_staff()
-    result = ordering.cancel_order(order_id, role=staff["role"])
+    try:
+        result = ordering.cancel_order(order_id, role=staff["role"])
+    except RECOVERABLE_ERRORS as exc:
+        return recover_form_error(exc, "maker.board")
     log.info(
         "订单取消（店员） order_id=%s order_no=%s by=%s",
         order_id,

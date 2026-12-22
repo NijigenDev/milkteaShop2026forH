@@ -223,7 +223,8 @@ def test_coupon_cannot_be_used_twice(client):
     order_id = _latest_order()[0]
     try:
         second = client.post("/order", data=_form(_first_sellable_item(), coupon_id), follow_redirects=True)
-        assert second.status_code == 409
+        assert second.status_code == 200
+        assert "alert-danger" in second.get_data(as_text=True)
         assert "不可用" in second.get_data(as_text=True) or "刚刚被用掉" in second.get_data(as_text=True)
         assert _latest_order()[0] == order_id, "被拒的下单不能留下新订单"
     finally:
@@ -239,7 +240,8 @@ def test_cannot_use_other_members_coupon(client):
 
     login_member(client, *MEMBER_1)
     resp = client.post("/order", data=_form(_first_sellable_item(), coupon_id), follow_redirects=True)
-    assert resp.status_code == 409
+    assert resp.status_code == 200
+    assert "alert-danger" in resp.get_data(as_text=True)
     assert _coupon_state(coupon_id)[0] == "UNUSED", "越权的下单不能把别人的券用掉"
 
 

@@ -55,10 +55,23 @@
 {% endif %}
 
 {# ---------- 二级菜单：每款饮品一个对话框 ---------- #}
+{% set draft_items = (draft or {}).get('items') or {} %}
 {% for g in cards.groups %}
   {% for p in g.cards %}
     {% set i = ns.i %}
     {% set ns.i = ns.i + 1 %}
+    {% set saved = draft_items.get(p.product_id|string) %}
+    {% set saved_cup = saved.get('c') if saved else None %}
+    {% set saved_sugar = saved.get('s') if saved else None %}
+    {% set saved_ice = saved.get('i') if saved else None %}
+    {% set saved_qty = saved.get('q', 0) if saved else 0 %}
+    {% set saved_toppings = saved.get('t', []) if saved else [] %}
+    {% set cup_ns = namespace(has_saved=false) %}
+    {% for c in p.cups %}
+      {% if saved_cup is not none and c.cup_spec_id == saved_cup and not c.sold_out %}
+        {% set cup_ns.has_saved = true %}
+      {% endif %}
+    {% endfor %}
     <div class="modal fade" id="drink-{{ p.product_id }}" tabindex="-1"
          aria-labelledby="drink-label-{{ p.product_id }}" aria-hidden="true"
          data-drink-modal>
@@ -82,7 +95,7 @@
                         aria-label="{{ p.product_name }} 杯型">
                   {% for c in p.cups %}
                     <option value="{{ c.cup_spec_id }}" data-price="{{ c.price }}"
-                      {% if c.sold_out %} disabled{% elif loop.first %} selected{% endif %}>
+                      {% if c.sold_out %} disabled{% elif cup_ns.has_saved and c.cup_spec_id == saved_cup %} selected{% elif not cup_ns.has_saved and loop.first %} selected{% endif %}>
                       {{ c.cup_spec_name }} · ¥{{ '%.2f'|format(c.price) }}{% if c.sold_out %}（售罄）{% endif %}
                     </option>
                   {% endfor %}
@@ -95,7 +108,7 @@
               <div class="opt-controls">
                 <select class="form-select" name="sugar_spec_id" aria-label="{{ p.product_name }} 糖度">
                   {% for s in options.specs.SUGAR %}
-                    <option value="{{ s.spec_option_id }}">{{ s.spec_name }}</option>
+                    <option value="{{ s.spec_option_id }}"{% if saved_sugar is not none and s.spec_option_id == saved_sugar %} selected{% endif %}>{{ s.spec_name }}</option>
                   {% endfor %}
                 </select>
               </div>
@@ -106,7 +119,7 @@
               <div class="opt-controls">
                 <select class="form-select" name="ice_spec_id" aria-label="{{ p.product_name }} 冰量">
                   {% for s in options.specs.ICE %}
-                    <option value="{{ s.spec_option_id }}">{{ s.spec_name }}</option>
+                    <option value="{{ s.spec_option_id }}"{% if saved_ice is not none and s.spec_option_id == saved_ice %} selected{% endif %}>{{ s.spec_name }}</option>
                   {% endfor %}
                 </select>
               </div>
@@ -117,8 +130,8 @@
               <div class="opt-controls">
                 <select class="form-select" name="qty" data-qty
                         aria-label="{{ p.product_name }} 数量">
-                  <option value="0">0 杯</option>
-                  {% for n in range(1, 6) %}<option value="{{ n }}">{{ n }} 杯</option>{% endfor %}
+                  <option value="0"{% if saved_qty == 0 %} selected{% endif %}>0 杯</option>
+                  {% for n in range(1, 6) %}<option value="{{ n }}"{% if saved_qty == n %} selected{% endif %}>{{ n }} 杯</option>{% endfor %}
                 </select>
               </div>
             </div>
@@ -130,7 +143,8 @@
                   {% for t in options.toppings %}
                     <label class="chip">
                       <input type="checkbox" name="topping_id_{{ i }}" value="{{ t.topping_id }}"
-                             data-topping data-price="{{ t.extra_price }}">
+                             data-topping data-price="{{ t.extra_price }}"
+                             {% if t.topping_id in saved_toppings %}checked{% endif %}>
                       <span>{{ t.topping_name }} +{{ '%.1f'|format(t.extra_price) }}</span>
                     </label>
                   {% endfor %}

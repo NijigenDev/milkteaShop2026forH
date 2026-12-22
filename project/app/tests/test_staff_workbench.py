@@ -162,9 +162,10 @@ def test_manager_can_create_edit_and_retire_product(client):
         row = _row_by_code(s, TEST_CODE)
     assert row[5] == "OFF_SALE", "下架是删除的等价物"
 
-    # 再下架一次是业务规则不满足，不是 500
-    again = client.post("/manager/product/%d/retire" % product_id)
-    assert again.status_code == 409
+    # 再下架一次是业务规则不满足，回退到店长工作台并提示，不是 500
+    again = client.post("/manager/product/%d/retire" % product_id, follow_redirects=True)
+    assert again.status_code == 200
+    assert "alert-danger" in again.get_data(as_text=True)
 
 
 def test_product_maintenance_rejects_bad_input(client):
@@ -178,8 +179,10 @@ def test_product_maintenance_rejects_bad_input(client):
             "base_price": "-1",
             "product_status": "ON_SALE",
         },
+        follow_redirects=True,
     )
-    assert bad_price.status_code == 400
+    assert bad_price.status_code == 200
+    assert "alert-danger" in bad_price.get_data(as_text=True)
 
     bad_status = client.post(
         "/manager/product/new",
@@ -190,8 +193,10 @@ def test_product_maintenance_rejects_bad_input(client):
             "base_price": "1",
             "product_status": "SOLD",
         },
+        follow_redirects=True,
     )
-    assert bad_status.status_code == 400
+    assert bad_status.status_code == 200
+    assert "alert-danger" in bad_status.get_data(as_text=True)
 
 
 def test_cashier_cannot_maintain_products(client):
@@ -270,24 +275,30 @@ def test_loss_requires_reason_and_positive_qty(client):
     no_reason = client.post(
         "/stocker/loss",
         data={"ingredient_id": str(ingredient[0]), "qty": "1", "remark": "  "},
+        follow_redirects=True,
     )
-    assert no_reason.status_code == 400
+    assert no_reason.status_code == 200
+    assert "alert-danger" in no_reason.get_data(as_text=True)
     negative = client.post(
         "/stocker/loss",
         data={"ingredient_id": str(ingredient[0]), "qty": "0", "remark": "数量为零"},
+        follow_redirects=True,
     )
-    assert negative.status_code == 400
+    assert negative.status_code == 200
+    assert "alert-danger" in negative.get_data(as_text=True)
 
 
 def test_over_loss_is_blocked(client):
-    """报损量超过结存 → 业务规则不满足（409），不会写出负库存。"""
+    """报损量超过结存 → 回退库管工作台提示错误，不会写出负库存。"""
     ingredient = _ingredient_with_stock()
     login_staff(client, "STOCKER")
     response = client.post(
         "/stocker/loss",
         data={"ingredient_id": str(ingredient[0]), "qty": "999999", "remark": "超量"},
+        follow_redirects=True,
     )
-    assert response.status_code == 409
+    assert response.status_code == 200
+    assert "alert-danger" in response.get_data(as_text=True)
     with _manager() as s:
         assert float(stock_dao.get_ingredient(s, ingredient[0])[5]) == float(ingredient[5])
 
@@ -373,9 +384,12 @@ def test_receive_more_than_remaining_is_blocked(client):
         pytest.skip("没有待收货明细")
     login_staff(client, "STOCKER")
     response = client.post(
-        "/stocker/receive", data={"detail_id": str(lines[0][0]), "qty": "99999"}
+        "/stocker/receive",
+        data={"detail_id": str(lines[0][0]), "qty": "99999"},
+        follow_redirects=True,
     )
-    assert response.status_code == 409
+    assert response.status_code == 200
+    assert "alert-danger" in response.get_data(as_text=True)
 
 
 # ---------------------------------------------------------------- 收银台
@@ -487,6 +501,9 @@ def test_cashier_rejects_unknown_member_phone(client):
             "ice_spec_id": str(ice[0]),
             "qty": "1",
         },
+        follow_redirects=True,
     )
-    assert response.status_code == 400
-    assert re.search(r"没有找到该手机号", response.get_data(as_text=True))
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    assert "alert-danger" in body
+    assert re.search(r"没有找到该手机号", body)

@@ -14,7 +14,8 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="md-field mb-3">
             <input class="md-input" id="phone" name="phone" inputmode="numeric"
-                   maxlength="11" required placeholder=" " autocomplete="username">
+                   maxlength="11" required placeholder=" " autocomplete="username"
+                   value="{{ (draft or {}).get('phone', '') }}">
             <label class="md-label" for="phone">手机号</label>
             <div class="md-support">演示环境：口令为手机号后 6 位。</div>
           </div>

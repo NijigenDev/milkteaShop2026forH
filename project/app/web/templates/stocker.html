@@ -16,6 +16,8 @@
 </div>
 {% endif %}
 
+{% set receive_draft = (draft or {}).get('receive') %}
+{% set loss_draft = (draft or {}).get('loss') %}
 <h6 class="mt-4">待收货采购明细（{{ open_lines|length }} 条）</h6>
 {% if open_lines %}
 <div class="table-responsive">
@@ -39,7 +41,7 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="detail_id" value="{{ l[0] }}">
             <input class="form-control form-control-sm text-end" name="qty"
-                   value="{{ l[10] }}" style="width:6rem">
+                   value="{{ receive_draft.qty if receive_draft and receive_draft.detail_id == l[0]|string else l[10] }}" style="width:6rem">
             <button class="btn btn-sm btn-outline-success" type="submit">收货</button>
           </form>
         </td>
@@ -82,7 +84,7 @@
 <p class="text-muted">所有原料都在补货点之上。</p>
 {% endif %}
 
-<details class="fold-block">
+<details class="fold-block"{% if loss_draft %} open{% endif %}>
   <summary class="fold-summary">
     <i class="bi bi-box-seam"></i>
     <span>库存查询与报损</span>
@@ -117,10 +119,11 @@
           <form class="d-flex gap-1" method="post" action="{{ url_for('stocker.report_loss') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="ingredient_id" value="{{ i[0] }}">
+            {% set row_loss = loss_draft if loss_draft and loss_draft.ingredient_id == i[0]|string else None %}
             <input class="form-control form-control-sm text-end" name="qty"
-                   placeholder="数量" style="width:5rem">
+                   placeholder="数量" value="{{ row_loss.qty if row_loss else '' }}" style="width:5rem">
             <input class="form-control form-control-sm" name="remark"
-                   placeholder="原因（必填）" style="width:8rem">
+                   placeholder="原因（必填）" value="{{ row_loss.remark if row_loss else '' }}" style="width:8rem">
             <button class="btn btn-sm btn-outline-danger" type="submit">报损</button>
           </form>
         </td>

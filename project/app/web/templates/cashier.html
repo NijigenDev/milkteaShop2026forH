@@ -12,7 +12,8 @@
     <div class="card-body d-flex flex-wrap align-items-end gap-3 py-3">
       <div class="md-field" style="min-width: 15rem;">
         <input class="md-input" id="member_phone" name="member_phone"
-               placeholder=" " autocomplete="off" inputmode="numeric">
+               placeholder=" " autocomplete="off" inputmode="numeric"
+               value="{{ (draft or {}).get('member_phone', '') }}">
         <label class="md-label" for="member_phone">会员手机号（散客留空）</label>
         <div class="md-support">库里 <code>member_id</code> 可空，v0.1 已有 764 张散客单。</div>
       </div>

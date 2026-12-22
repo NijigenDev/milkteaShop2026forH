@@ -12,6 +12,23 @@ import secrets
 from flask import current_app, g, redirect, request, session, url_for
 
 from service.errors import PermissionDenied, Unauthenticated
+from web.routes_auth import WORKBENCH
+
+
+def home_endpoint() -> str:
+    """按当前登录身份返回默认首页端点：员工回各自工作台，会员回菜单，未登录回会员登录。"""
+    staff = g.get("staff") or session.get("staff")
+    if staff:
+        return WORKBENCH.get(staff.get("role")) or "auth.staff_login"
+    member = g.get("member") or session.get("member")
+    if member:
+        return "member.menu"
+    return "auth.login"
+
+
+def home_url() -> str:
+    """按当前登录身份解析默认首页 URL，供导航栏品牌与错误页主按钮共用。"""
+    return url_for(home_endpoint())
 
 
 def get_csrf_token() -> str:

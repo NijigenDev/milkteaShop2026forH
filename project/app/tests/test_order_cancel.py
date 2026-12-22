@@ -181,9 +181,10 @@ def test_member_cancels_own_pending_order(client):
         assert ptypes.get("EARN", 0) + ptypes.get("REVOKE", 0) == 0
 
         # 二次取消必须被拒（状态已经不是 PENDING）——
-        # 业务异常统一走 error.html，HTTP 状态是 409，不是 200
+        # 可恢复业务异常回退到订单页并以 danger alert 提示
         again = client.post("/orders/%d/cancel" % order_id, follow_redirects=True)
-        assert again.status_code == 409
+        assert again.status_code == 200
+        assert "alert-danger" in again.get_data(as_text=True)
         assert "只有「待制作」的订单可以取消" in again.get_data(as_text=True)
     finally:
         _purge(order_id)

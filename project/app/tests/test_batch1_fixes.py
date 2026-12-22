@@ -523,7 +523,8 @@ def test_multi_cup_topping_pricing_stock_and_sold_out_block(client):
             },
             follow_redirects=True,
         )
-        assert blocked.status_code == 409
+        assert blocked.status_code == 200
+        assert "alert-danger" in blocked.get_data(as_text=True)
         assert "已沽清" in blocked.get_data(as_text=True)
         assert _order_count() == before_count
     finally:
@@ -564,7 +565,7 @@ def test_off_sale_product_and_invalid_spec_type_blocked(client):
     before_count = _order_count()
     _login_member(client)
 
-    # 下架商品直调 POST /order 必须 400
+    # 下架商品直调 POST /order 必须回退到菜单页并给出错误提示
     resp_off = client.post(
         "/order",
         data={
@@ -576,11 +577,12 @@ def test_off_sale_product_and_invalid_spec_type_blocked(client):
         },
         follow_redirects=True,
     )
-    assert resp_off.status_code == 400
+    assert resp_off.status_code == 200
+    assert "alert-danger" in resp_off.get_data(as_text=True)
     assert "不可售" in resp_off.get_data(as_text=True)
     assert _order_count() == before_count
 
-    # 规格错位（把 cup_spec_id 传成 sugar_spec_id）必须 400
+    # 规格错位（把 cup_spec_id 传成 sugar_spec_id）必须回退到菜单页并给出错误提示
     resp_spec = client.post(
         "/order",
         data={
@@ -592,7 +594,8 @@ def test_off_sale_product_and_invalid_spec_type_blocked(client):
         },
         follow_redirects=True,
     )
-    assert resp_spec.status_code == 400
+    assert resp_spec.status_code == 200
+    assert "alert-danger" in resp_spec.get_data(as_text=True)
     assert "规格选项无效" in resp_spec.get_data(as_text=True)
     assert _order_count() == before_count
 

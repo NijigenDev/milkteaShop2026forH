@@ -5,6 +5,14 @@ import logging
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 
 from service import auth, catalog, coupons as coupon_service, ordering
+from service.errors import ValidationError
+from web.form_recovery import (
+    RECOVERABLE_ERRORS,
+    build_cart_draft,
+    clear_draft,
+    pop_draft,
+    recover_form_error,
+)
 from web.security import current_member, member_required
 
 log = logging.getLogger(__name__)
@@ -22,6 +30,7 @@ def menu():
         cards=cards,
         options=catalog.options("MEMBER"),
         my_coupons=coupon_service.available(member["member_id"]),
+        draft=pop_draft("member.menu"),
     )
 
 
@@ -37,19 +46,23 @@ def _parse_items(form) -> list:
         qty_raw = qtys[idx] if idx < len(qtys) else "0"
         if not qty_raw.strip().isdigit() or int(qty_raw) == 0:
             continue
-        toppings = []
-        for topping_id in form.getlist("topping_id_%d" % idx):
-            toppings.append({"topping_id": int(topping_id), "qty": int(qty_raw)})
-        items.append(
-            {
-                "product_id": int(product_id),
-                "cup_spec_id": int(cup_ids[idx]),
-                "sugar_spec_id": int(sugar_ids[idx]),
-                "ice_spec_id": int(ice_ids[idx]),
-                "qty": int(qty_raw),
-                "toppings": toppings,
-            }
-        )
+        try:
+            qty_val = int(qty_raw)
+            toppings = []
+            for topping_id in form.getlist("topping_id_%d" % idx):
+                toppings.append({"topping_id": int(topping_id), "qty": qty_val})
+            items.append(
+                {
+                    "product_id": int(product_id),
+                    "cup_spec_id": int(cup_ids[idx]),
+                    "sugar_spec_id": int(sugar_ids[idx]),
+                    "ice_spec_id": int(ice_ids[idx]),
+                    "qty": qty_val,
+                    "toppings": toppings,
+                }
+            )
+        except (ValueError, IndexError) as exc:
+            raise ValidationError("商品选项不完整，请重新选择") from exc
     return items
 
 
@@ -59,9 +72,20 @@ def place_order():
     member = current_member()
     coupon_raw = (request.form.get("coupon_id") or "").strip()
     coupon_id = int(coupon_raw) if coupon_raw.isdigit() else None
-    result = ordering.place_order(
-        member["member_id"], _parse_items(request.form), coupon_id=coupon_id, role="MEMBER"
-    )
+    items = []
+    try:
+        items = _parse_items(request.form)
+        result = ordering.place_order(
+            member["member_id"], items, coupon_id=coupon_id, role="MEMBER"
+        )
+    except RECOVERABLE_ERRORS as exc:
+        return recover_form_error(
+            exc,
+            "member.menu",
+            draft_key="member.menu",
+            draft_data={"coupon_id": coupon_raw, "items": build_cart_draft(items)},
+        )
+    clear_draft("member.menu")
     log.info(
         "下单成功 member_id=%s order_no=%s coupon_id=%s",
         member["member_id"], result["order_no"], result["coupon_id"],
@@ -95,9 +119,12 @@ def orders():
 def cancel_order(order_id):
     """会员自助取消 —— 只允许自己的、还没开始做的单。"""
     member = current_member()
-    result = ordering.cancel_order(
-        order_id, member_id=member["member_id"], role="MEMBER"
-    )
+    try:
+        result = ordering.cancel_order(
+            order_id, member_id=member["member_id"], role="MEMBER"
+        )
+    except RECOVERABLE_ERRORS as exc:
+        return recover_form_error(exc, "member.orders")
     log.info("订单取消 member_id=%s order_no=%s", member["member_id"], result["order_no"])
     flash(
         "订单 %s 已取消：回冲 %d 种原料%s%s"
