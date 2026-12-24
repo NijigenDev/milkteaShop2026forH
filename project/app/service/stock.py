@@ -7,10 +7,9 @@
 ``ledger_type`` 只能取 DOM-04 的三个值（``PURCHASE_IN`` / ``SALES_USE`` / ``LOSS``）：
 
 * **收货入库** → ``PURCHASE_IN`` + ``ref_type='PURCHASE'``（必须挂采购单），正数；
-* **报损** → ``LOSS`` + ``ref_type='MANUAL'``（两个外键都为空），负数。
-
-盘点差异（``STOCKTAKE`` 类型）是 D5 明确延后到 v1.0 之后的事，
-所以这里不伪造一个"盘点"入口 —— 宁可少一个功能，也不写一个语义不对的流水。
+* **报损** → ``LOSS`` + ``ref_type='MANUAL'``（两个外键都为空），负数；
+* **实盘盘点** → 复用 ``dbo.usp_stock_adjust``：正向盘盈写 ``PURCHASE_IN + MANUAL``，
+  负向盘亏写 ``LOSS + MANUAL``，整批在同一数据库事务内原子提交。
 """
 
 from datetime import date
@@ -18,6 +17,7 @@ from decimal import Decimal, InvalidOperation
 
 from config import db_user_for
 from dao import db, order_dao, purchase_dao, stock_dao
+from dao.errors import DaoError
 from service.errors import BusinessRuleViolation, NotFound, PermissionDenied, ValidationError
 
 ROLES = ("STOCKER", "MANAGER")
@@ -53,6 +53,52 @@ def _positive_qty(text, field: str = "数量") -> Decimal:
     if qty != qty.quantize(Decimal("0.001")):
         raise ValidationError("%s最多保留 3 位小数" % field)
     return qty
+
+
+def _non_negative_qty(text, field: str = "实盘数量") -> Decimal:
+    if text is None or str(text).strip() == "":
+        raise ValidationError("%s不能为空" % field)
+    try:
+        qty = Decimal(str(text).strip())
+    except (InvalidOperation, AttributeError, ValueError):
+        raise ValidationError("%s必须是数字" % field)
+    if not qty.is_finite():
+        raise ValidationError("%s必须是有效数字" % field)
+    if qty < 0:
+        raise ValidationError("%s不能小于 0" % field)
+    if qty > _MAX_QTY:
+        raise ValidationError("%s超出允许范围（最大 %s）" % (field, _MAX_QTY))
+    if qty != qty.quantize(Decimal("0.001")):
+        raise ValidationError("%s最多保留 3 位小数" % field)
+    return qty
+
+
+_STOCKTAKE_REMARK_PREFIX = "[实盘盘点]"
+_MAX_STOCKTAKE_REMARK_LEN = 200
+
+
+def _build_stocktake_remark(default_remark: str, row_remark: str, ingredient_name: str) -> str:
+    """合并统一盘点说明与行级备注，附加 ``[实盘盘点]`` 前缀并校验 200 字符上限。"""
+    base = (default_remark or "").strip()
+    detail = (row_remark or "").strip()
+    if base and detail:
+        body = "%s；%s" % (base, detail)
+    else:
+        body = detail or base
+    if not body:
+        raise ValidationError(
+            "原料「%s」缺少盘点原因，请填写统一盘点说明或行级备注" % ingredient_name
+        )
+    if body.startswith(_STOCKTAKE_REMARK_PREFIX):
+        full = body
+    else:
+        full = "%s %s" % (_STOCKTAKE_REMARK_PREFIX, body)
+    if len(full) > _MAX_STOCKTAKE_REMARK_LEN:
+        raise ValidationError(
+            "原料「%s」的盘点原因（含前缀）不能超过 %d 个字符"
+            % (ingredient_name, _MAX_STOCKTAKE_REMARK_LEN)
+        )
+    return full
 
 
 def _non_negative_price(text, field: str = "单价") -> Decimal:
@@ -406,6 +452,124 @@ def loss(role: str, staff_id, ingredient_id, qty, remark) -> dict:
         s.commit()
 
     return {"ingredient_name": name, "qty": qty, "unit": unit, "remark": remark}
+
+
+def stocktake(role: str, staff_id, items: list, default_remark: str = "") -> dict:
+    """实盘盘点批量双向调账：在单一事务内复用 ``dbo.usp_stock_adjust``。
+
+    每条 ``item`` 包含 ``ingredient_id``、``actual_qty`` 与可选 ``remark``。
+    在事务内读取最新账面结存并按 ``delta = actual_qty - qty_on_hand`` 重算差值：
+      - ``delta > 0`` → ``PURCHASE_IN + MANUAL``（正向盘盈，含零库存复盘）；
+      - ``delta < 0`` → ``LOSS + MANUAL``（负向盘亏）；
+      - ``delta == 0`` → 无差异跳过。
+    任一行校验或存储过程异常都将整批回滚，不残留部分流水。
+    """
+    _require_stock(role)
+    if not items:
+        raise ValidationError("暂无差异项需要提交，请先录入实盘数量")
+
+    default_remark_text = (default_remark or "").strip()
+    normalized = []
+    seen_ids = set()
+    for raw in items:
+        if not isinstance(raw, dict):
+            raise ValidationError("盘点明细格式无效")
+        try:
+            ingredient_id = int(raw.get("ingredient_id"))
+        except (TypeError, ValueError):
+            raise ValidationError("盘点原料编号无效")
+        if ingredient_id <= 0:
+            raise ValidationError("盘点原料编号无效")
+        if ingredient_id in seen_ids:
+            raise ValidationError("盘点清单中包含重复原料")
+        seen_ids.add(ingredient_id)
+
+        actual_qty = _non_negative_qty(raw.get("actual_qty"), "实盘数量")
+        row_remark = (raw.get("remark") or "").strip()
+        normalized.append(
+            {
+                "ingredient_id": ingredient_id,
+                "actual_qty": actual_qty,
+                "remark": row_remark,
+            }
+        )
+
+    adjusted_items = []
+    surplus_count = 0
+    deficit_count = 0
+    total_cost_impact = Decimal("0")
+
+    with db.open_session(db_user_for(role)) as s:
+        for item in normalized:
+            ingredient_id = item["ingredient_id"]
+            row = stock_dao.get_ingredient(s, ingredient_id)
+            if row is None:
+                raise NotFound("盘点失败：原料 #%d 不存在" % ingredient_id)
+
+            code = row[1]
+            name = row[2]
+            unit = row[3]
+            on_hand = Decimal(str(row[5]))
+            moving_avg_cost = Decimal(str(row[8] or 0))
+            is_active = bool(row[10])
+
+            if not is_active:
+                raise BusinessRuleViolation(
+                    "盘点失败：原料「%s（%s）」已停用，禁止通过实盘盘点修改结存"
+                    % (name, code)
+                )
+
+            delta = item["actual_qty"] - on_hand
+            if delta == 0:
+                continue
+
+            full_reason = _build_stocktake_remark(
+                default_remark_text, item["remark"], name
+            )
+
+            try:
+                stock_dao.adjust_stock(s, ingredient_id, delta, full_reason, staff_id)
+            except DaoError as exc:
+                raise BusinessRuleViolation(
+                    "原料「%s（%s）」调账失败：%s" % (name, code, exc.message)
+                )
+
+            if delta > 0:
+                surplus_count += 1
+                ledger_type = "PURCHASE_IN"
+            else:
+                deficit_count += 1
+                ledger_type = "LOSS"
+
+            row_cost_impact = delta * moving_avg_cost
+            total_cost_impact += row_cost_impact
+            adjusted_items.append(
+                {
+                    "ingredient_id": ingredient_id,
+                    "ingredient_code": code,
+                    "ingredient_name": name,
+                    "unit": unit,
+                    "before_qty": on_hand,
+                    "actual_qty": item["actual_qty"],
+                    "delta": delta,
+                    "ledger_type": ledger_type,
+                    "cost_impact": row_cost_impact.quantize(Decimal("0.01")),
+                    "remark": full_reason,
+                }
+            )
+
+        if not adjusted_items:
+            raise ValidationError("暂无差异项需要提交（录入的实盘数量与当前账面结存一致）")
+
+        s.commit()
+
+    return {
+        "adjusted_count": len(adjusted_items),
+        "surplus_count": surplus_count,
+        "deficit_count": deficit_count,
+        "net_cost_impact": total_cost_impact.quantize(Decimal("0.01")),
+        "items": adjusted_items,
+    }
 
 
 def _parse_sold_out(value) -> bool:

@@ -2437,3 +2437,217 @@ flex-wrap: wrap;
 .readiness-banner.is-warning { background-color: var(--md-warning-container); color: var(--md-on-warning-container); }
 .drawer-error-banner { align-items: flex-start; background-color: var(--md-error-container); color: var(--md-on-error-container); }
 .drawer-actions-row { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; }
+
+/* ===== 库管员工作台第四页签：实盘盘点 ===== */
+.stocktake-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  padding: .85rem 1rem;
+  background-color: var(--md-surface);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 16px;
+  box-shadow: var(--md-e1);
+}
+
+.stocktake-toolbar-left,
+.stocktake-toolbar-right,
+.stocktake-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.stocktake-search {
+  position: relative;
+  width: 13.5rem;
+}
+
+.stocktake-search-icon {
+  position: absolute;
+  left: .7rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--md-on-surface-variant);
+  pointer-events: none;
+  font-size: .875rem;
+}
+
+.stocktake-search-input {
+  padding-left: 2rem;
+  height: 36px;
+}
+
+.stocktake-diff-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .35rem .6rem;
+  border-radius: 10px;
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--md-on-surface);
+  cursor: pointer;
+  user-select: none;
+}
+
+.stocktake-diff-toggle:hover {
+  background-color: var(--md-surface-dim);
+}
+
+.stocktake-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .3rem .75rem;
+  border-radius: 999px;
+  font-size: .8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.stocktake-pill-neutral {
+  background-color: var(--md-surface-variant);
+  color: var(--md-on-surface);
+}
+
+.stocktake-pill-surplus {
+  background-color: var(--md-secondary-container);
+  color: var(--md-primary);
+}
+
+.stocktake-pill-deficit {
+  background-color: var(--md-error-container);
+  color: var(--md-error);
+}
+
+.stocktake-default-remark {
+  width: 12.5rem;
+  height: 36px;
+}
+
+.stocktake-clear-btn {
+  border-radius: 999px;
+  height: 36px;
+  padding: 0 .85rem;
+}
+
+.stocktake-review-btn {
+  border-radius: 999px;
+  height: 36px;
+  padding: 0 1.1rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.stocktake-table-card {
+  background-color: var(--md-surface);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 16px;
+  box-shadow: var(--md-e1);
+  overflow: hidden;
+}
+
+.stocktake-table > :not(caption) > * > * {
+  padding: .65rem .75rem;
+}
+
+.stocktake-table thead th {
+  background-color: var(--md-surface-dim);
+  color: var(--md-on-surface-variant);
+  font-size: .8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stocktake-qty-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .4rem;
+}
+
+.stocktake-actual-input {
+  width: 6.5rem;
+}
+
+.stocktake-actual-input::-webkit-inner-spin-button,
+.stocktake-actual-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.stocktake-actual-input {
+  -moz-appearance: textfield;
+}
+
+.stocktake-unit {
+  min-width: 1.5rem;
+  text-align: left;
+}
+
+.stocktake-row-remark {
+  width: 9.5rem;
+}
+
+.stocktake-row-inactive {
+  background-color: var(--md-surface-dim);
+  opacity: .62;
+}
+
+.stocktake-row-inactive input:disabled {
+  background-color: var(--md-surface-variant);
+  cursor: not-allowed;
+}
+
+.stocktake-badge-zero {
+  background-color: var(--md-secondary-container);
+  color: var(--md-primary);
+  font-weight: 600;
+  font-size: .72rem;
+  border-radius: 999px;
+  padding: .24rem .55rem;
+}
+
+.stocktake-badge-inactive {
+  background-color: var(--md-surface-variant);
+  color: var(--md-on-surface-variant);
+  font-weight: 600;
+  font-size: .72rem;
+  border-radius: 999px;
+  padding: .22rem .5rem;
+}
+
+.stocktake-val-surplus {
+  color: var(--md-primary) !important;
+}
+
+.stocktake-val-deficit {
+  color: var(--md-error) !important;
+}
+
+.stocktake-modal-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.stocktake-confirm-table th {
+  font-size: .8rem;
+  color: var(--md-on-surface-variant);
+  white-space: nowrap;
+}
+
+.stocktake-confirm-table td {
+  font-size: .85rem;
+}
+
+.stocktake-confirm-table td:last-child {
+  white-space: normal;
+  word-break: break-word;
+  min-width: 12rem;
+}
+

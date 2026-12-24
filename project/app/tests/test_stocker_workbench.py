@@ -18,6 +18,7 @@ import pytest
 from app import create_app
 from config import Config
 from dao import db, purchase_dao, stock_dao
+from dao.errors import DaoError
 from service import stock
 from service.errors import BusinessRuleViolation, NotFound, PermissionDenied, ValidationError
 
@@ -52,9 +53,13 @@ def _sample_open_lines():
 class _FakeSession:
     def __init__(self):
         self.committed = False
+        self.rolled_back = False
 
     def commit(self):
         self.committed = True
+
+    def rollback(self):
+        self.rolled_back = True
 
 
 @pytest.fixture()
@@ -316,3 +321,293 @@ def test_sold_out_route_enforces_role_and_csrf(monkeypatch):
             data={"csrf_token": token, "ingredient_id": "31", "is_sold_out": "0"},
         )
         assert denied.status_code == 403
+
+
+# ---------------------------------------------------------------- 实盘盘点（第四页签）
+
+
+def _sample_ingredients_with_zero_active():
+    return _sample_ingredients() + [
+        (55, "I055", "椰浆", "ml", "1L/盒", Decimal("0.000"), Decimal("2000.000"), Decimal("8000.000"), Decimal("0.0300"), False, True),
+    ]
+
+
+def test_stocktake_service_mixed_surplus_deficit_and_zero_stock_recount(monkeypatch):
+    fake_session = _FakeSession()
+    adjust_calls = []
+    rows_by_id = {r[0]: r for r in _sample_ingredients_with_zero_active()}
+
+    @contextlib.contextmanager
+    def _open_session(_user=None):
+        try:
+            yield fake_session
+        except BaseException:
+            fake_session.rollback()
+            raise
+
+    monkeypatch.setattr(db, "open_session", _open_session)
+    monkeypatch.setattr(stock_dao, "get_ingredient", lambda _s, iid: rows_by_id.get(iid))
+    monkeypatch.setattr(
+        stock_dao,
+        "adjust_stock",
+        lambda _s, iid, delta, reason, op_id: adjust_calls.append((iid, delta, reason, op_id)),
+    )
+
+    result = stock.stocktake(
+        "STOCKER",
+        5,
+        [
+            {"ingredient_id": "19", "actual_qty": "260", "remark": ""},           # 无差异，跳过
+            {"ingredient_id": "31", "actual_qty": "14200", "remark": "切果损耗"},  # 盘亏 -1263.2
+            {"ingredient_id": "55", "actual_qty": "500", "remark": "货架底找回"},  # 零库存复盘 +500
+        ],
+        default_remark="12月24日闭店日盘",
+    )
+
+    assert fake_session.committed is True
+    assert fake_session.rolled_back is False
+    assert result["adjusted_count"] == 2
+    assert result["surplus_count"] == 1
+    assert result["deficit_count"] == 1
+    # -1263.2 * 0.018 + 500 * 0.030 = -22.7376 + 15.0 = -7.7376 -> -7.74
+    assert result["net_cost_impact"] == Decimal("-7.74")
+
+    assert len(adjust_calls) == 2
+    assert adjust_calls[0] == (
+        31,
+        Decimal("-1263.200"),
+        "[实盘盘点] 12月24日闭店日盘；切果损耗",
+        5,
+    )
+    assert adjust_calls[1] == (
+        55,
+        Decimal("500.000"),
+        "[实盘盘点] 12月24日闭店日盘；货架底找回",
+        5,
+    )
+
+
+def test_stocktake_service_validation_inactive_and_role_guards(monkeypatch):
+    rows_by_id = {r[0]: r for r in _sample_ingredients_with_zero_active()}
+    fake_session = _FakeSession()
+
+    @contextlib.contextmanager
+    def _open_session(_user=None):
+        try:
+            yield fake_session
+        except BaseException:
+            fake_session.rollback()
+            raise
+
+    monkeypatch.setattr(db, "open_session", _open_session)
+    monkeypatch.setattr(stock_dao, "get_ingredient", lambda _s, iid: rows_by_id.get(iid))
+    monkeypatch.setattr(stock_dao, "adjust_stock", lambda *_a: None)
+
+    with pytest.raises(PermissionDenied):
+        stock.stocktake("CASHIER", 2, [{"ingredient_id": 19, "actual_qty": "300"}], "日盘")
+
+    with pytest.raises(PermissionDenied):
+        stock.stocktake("MAKER", 3, [{"ingredient_id": 19, "actual_qty": "300"}], "日盘")
+
+    with pytest.raises(ValidationError, match="暂无差异项"):
+        stock.stocktake("STOCKER", 5, [], "日盘")
+
+    # 仅录入与账面结存一致的数量 -> 拒绝空提交
+    with pytest.raises(ValidationError, match="暂无差异项"):
+        stock.stocktake("STOCKER", 5, [{"ingredient_id": 19, "actual_qty": "260"}], "日盘")
+    assert fake_session.committed is False
+
+    # 负数、超 3 位小数、重复原料
+    with pytest.raises(ValidationError, match="不能小于 0"):
+        stock.stocktake("STOCKER", 5, [{"ingredient_id": 19, "actual_qty": "-1"}], "日盘")
+    with pytest.raises(ValidationError, match="3 位小数"):
+        stock.stocktake("STOCKER", 5, [{"ingredient_id": 19, "actual_qty": "1.1234"}], "日盘")
+    with pytest.raises(ValidationError, match="重复原料"):
+        stock.stocktake(
+            "STOCKER",
+            5,
+            [
+                {"ingredient_id": 19, "actual_qty": "300"},
+                {"ingredient_id": 19, "actual_qty": "310"},
+            ],
+            "日盘",
+        )
+
+    # 停用原料拦截
+    with pytest.raises(BusinessRuleViolation, match="已停用"):
+        stock.stocktake("STOCKER", 5, [{"ingredient_id": 60, "actual_qty": "100"}], "日盘")
+
+    # 原料不存在
+    with pytest.raises(NotFound, match="不存在"):
+        stock.stocktake("STOCKER", 5, [{"ingredient_id": 999, "actual_qty": "100"}], "日盘")
+
+    # 缺少盘点原因
+    with pytest.raises(ValidationError, match="缺少盘点原因"):
+        stock.stocktake("STOCKER", 5, [{"ingredient_id": 19, "actual_qty": "300"}], "")
+
+    # 原因超 200 字符
+    with pytest.raises(ValidationError, match="200"):
+        stock.stocktake("STOCKER", 5, [{"ingredient_id": 19, "actual_qty": "300"}], "长" * 195)
+
+
+def test_stocktake_service_rolls_back_whole_batch_on_dao_error(monkeypatch):
+    rows_by_id = {r[0]: r for r in _sample_ingredients_with_zero_active()}
+    fake_session = _FakeSession()
+    calls = []
+
+    @contextlib.contextmanager
+    def _open_session(_user=None):
+        try:
+            yield fake_session
+        except BaseException:
+            fake_session.rollback()
+            raise
+
+    def _adjust_fail_on_second(_s, iid, delta, reason, op_id):
+        calls.append((iid, delta))
+        if iid == 31:
+            raise DaoError("DB_ERROR", "库存调整：会变成负库存", native=51415)
+
+    monkeypatch.setattr(db, "open_session", _open_session)
+    monkeypatch.setattr(stock_dao, "get_ingredient", lambda _s, iid: rows_by_id.get(iid))
+    monkeypatch.setattr(stock_dao, "adjust_stock", _adjust_fail_on_second)
+
+    with pytest.raises(BusinessRuleViolation, match="芒果（I031）"):
+        stock.stocktake(
+            "MANAGER",
+            1,
+            [
+                {"ingredient_id": 19, "actual_qty": "320"},
+                {"ingredient_id": 31, "actual_qty": "0"},
+            ],
+            default_remark="闭店复盘",
+        )
+
+    assert len(calls) == 2
+    assert fake_session.committed is False
+    assert fake_session.rolled_back is True
+
+
+def test_stocker_stocktake_tab_renders_controls_zero_stock_and_disabled_inactive(client, monkeypatch):
+    monkeypatch.setattr(
+        stock,
+        "overview",
+        lambda _role: {
+            "ingredients": _sample_ingredients_with_zero_active(),
+            "alerts": _sample_alerts(),
+            "low_stock_alerts": [a for a in _sample_alerts() if a[10] < 4],
+            "manual_sold_out": [a for a in _sample_alerts() if a[10] == 4],
+            "open_lines": _sample_open_lines(),
+            "drift": [],
+        },
+    )
+    _set_staff_session(client, "STOCKER")
+
+    resp = client.get("/stocker?tab=stocktake")
+    assert resp.status_code == 200
+    html = resp.get_data(as_text=True)
+
+    assert "<details" not in html
+    assert "没有假入口" not in html
+    assert "dbo.usp_stock_adjust" in html
+    assert re.search(r'id="tab-stocktake"[^>]*aria-selected="true"', html)
+    assert 'id="pane-stocktake"' in html
+    assert 'id="stocktakeForm"' in html
+    assert 'id="stocktake-search"' in html
+    assert 'id="stocktake-diff-only"' in html
+    assert 'id="stocktake-clear-btn"' in html
+    assert 'id="stocktake-review-btn"' in html
+    assert 'id="stocktakeConfirmModal"' in html
+    assert "零库存可复盘" in html
+    assert 'name="actual_qty_55"' in html
+    assert 'min="0"' in html
+    # 停用原料 I060 在盘点表内禁用
+    assert re.search(r'name="actual_qty_60"[^>]*disabled', html)
+
+
+def test_stocktake_route_submits_flashes_and_enforces_role_and_csrf(monkeypatch):
+    _patch_overview(monkeypatch)
+    captured = {}
+
+    def _fake_stocktake(role, staff_id, items, default_remark=""):
+        captured["args"] = (role, staff_id, items, default_remark)
+        return {
+            "adjusted_count": 2,
+            "surplus_count": 1,
+            "deficit_count": 1,
+            "net_cost_impact": Decimal("-7.74"),
+            "items": [],
+        }
+
+    monkeypatch.setattr(stock, "stocktake", _fake_stocktake)
+
+    instance = create_app(Config)
+    instance.config.update(TESTING=True, CSRF_TEST_ENFORCE=True)
+    with instance.test_client() as c:
+        _set_staff_session(c, "STOCKER", employee_id=5, name="陈静")
+
+        # 1. 缺 CSRF 返回 403
+        no_csrf = c.post(
+            "/stocker/stocktake",
+            data={"ingredient_ids": ["19"], "actual_qty_19": "320", "default_remark": "日盘"},
+        )
+        assert no_csrf.status_code == 403
+
+        # 2. 带有效 CSRF 成功提交，重定向回 stocktake 页签并闪现净影响
+        page = c.get("/stocker?tab=stocktake").get_data(as_text=True)
+        token = re.search(r'name="csrf_token"\s+value="([^"]+)"', page).group(1)
+        ok = c.post(
+            "/stocker/stocktake",
+            data={
+                "csrf_token": token,
+                "tab": "stocktake",
+                "default_remark": "12月24日闭店日盘",
+                "ingredient_ids": ["19", "31"],
+                "actual_qty_19": "320",
+                "remark_19": "",
+                "actual_qty_31": "",
+                "remark_31": "",
+            },
+        )
+        assert ok.status_code == 302
+        assert ok.headers["Location"].endswith("/stocker?tab=stocktake")
+        assert captured["args"] == (
+            "STOCKER",
+            5,
+            [{"ingredient_id": "19", "actual_qty": "320", "remark": ""}],
+            "12月24日闭店日盘",
+        )
+        follow = c.get(ok.headers["Location"]).get_data(as_text=True)
+        assert "alert-success" in follow
+        assert "共调整 2 项（盘盈 1 项，盘亏 1 项），估算成本净影响 -¥7.74" in follow
+
+        # 3. 业务异常时闪现错误并停留在 stocktake 页签
+        monkeypatch.setattr(
+            stock,
+            "stocktake",
+            lambda *_a, **_kw: (_ for _ in ()).throw(BusinessRuleViolation("原料「芒果（I031）」调账失败：负库存")),
+        )
+        err = c.post(
+            "/stocker/stocktake",
+            data={
+                "csrf_token": token,
+                "tab": "stocktake",
+                "default_remark": "日盘",
+                "ingredient_ids": ["31"],
+                "actual_qty_31": "0",
+            },
+        )
+        assert err.status_code == 302
+        assert err.headers["Location"].endswith("/stocker?tab=stocktake")
+        err_page = c.get(err.headers["Location"]).get_data(as_text=True)
+        assert "alert-danger" in err_page
+        assert "原料「芒果（I031）」调账失败" in err_page
+
+        # 4. 非库管/店长岗位被拦截（CASHIER / MAKER）
+        for role, eid in (("CASHIER", 2), ("MAKER", 3)):
+            _set_staff_session(c, role, employee_id=eid, name="测试员")
+            denied = c.post(
+                "/stocker/stocktake",
+                data={"csrf_token": token, "ingredient_ids": ["19"], "actual_qty_19": "320"},
+            )
+            assert denied.status_code == 403
