@@ -220,6 +220,8 @@ def test_manager_page_shows_readiness_badges_and_drawer(client, fake_db):
     assert "新建商品与配方" in html
     assert 'id="recipe-drawer"' in html
     assert 'id="btn-scale-sync"' in html
+    assert "js/manager.js" in html
+    assert 'id="manager-charts-data"' in html
 
     assert fake_db["sessions"] == [{"db_user": "usr_test_manager", "read_only": True}]
     assert fake_db["rollbacks"] == 0

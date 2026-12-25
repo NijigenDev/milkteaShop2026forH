@@ -58,3 +58,7 @@ demo-checks.ps1
 
 # docx 管线的中间产物（pandoc 参考样式）
 harness/logs/ref-*.docx
+
+# ---- Node.js 前端静态检查依赖 ----
+node_modules/
+

@@ -90,6 +90,16 @@ def test_each_role_has_its_own_workbench(client, role, url):
     assert client.get(url).status_code == 200
 
 
+def test_manager_workbench_loads_external_chart_script_and_json_data(client):
+    login_staff(client, "MANAGER")
+    response = client.get("/manager")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "js/manager.js" in html
+    assert 'id="manager-charts-data"' in html
+    assert 'type="application/json"' in html
+
+
 @pytest.mark.parametrize(
     "role,url",
     [
