@@ -46,10 +46,10 @@ def test_css_surface_ladder_table_decoupling_and_wrapping_utilities():
     css = APP_CSS_PATH.read_text(encoding="utf-8")
     blocks = _css_blocks(css)
 
-    # 1. Surface radius tokens defined in :root
-    assert "--md-radius-card: 16px" in css
-    assert "--md-radius-sub: 12px" in css
-    assert "--md-radius-modal: 24px" in css
+    # 1. Surface radius tokens defined in :root (allowing alias to --radius-* scale)
+    assert "--radius-xl: 16px" in css and "--md-radius-card: var(--radius-xl)" in css
+    assert "--radius-lg: 12px" in css and "--md-radius-sub: var(--radius-lg)" in css
+    assert "--radius-2xl: 24px" in css and "--md-radius-modal: var(--radius-2xl)" in css
 
     # 2. .table-responsive is decoupled from card visuals (no border, radius, box-shadow, background)
     tr_bodies = [body for sel, body in blocks if sel == ".table-responsive"]
