@@ -306,18 +306,20 @@
     <!-- Section 3: 行内原料编辑器 -->
     <section>
       <div class="recipe-editor-card">
-        <table class="recipe-editor-table">
-          <thead>
-            <tr>
-              <th>原料</th>
-              <th class="text-end" style="width:5.2rem">用量</th>
-              <th style="width:2.8rem">单位</th>
-              <th class="text-end" style="width:5.2rem">当前库存</th>
-              <th style="width:2.2rem"></th>
-            </tr>
-          </thead>
-          <tbody id="drawer-ingredient-tbody"></tbody>
-        </table>
+        <div class="recipe-editor-table-wrap">
+          <table class="recipe-editor-table">
+            <thead>
+              <tr>
+                <th>原料</th>
+                <th class="text-end" style="width:5.2rem">用量</th>
+                <th style="width:2.8rem">单位</th>
+                <th class="text-end" style="width:5.2rem">当前库存</th>
+                <th style="width:2.2rem"></th>
+              </tr>
+            </thead>
+            <tbody id="drawer-ingredient-tbody"></tbody>
+          </table>
+        </div>
         <div class="recipe-add-bar">
           <button class="recipe-add-btn" id="btn-add-ingredient" type="button">
             <i class="bi bi-plus-lg"></i>添加原料

@@ -57,6 +57,11 @@
   --md-e1: 0 1px 2px rgba(16, 34, 28, .16), 0 1px 3px 1px rgba(16, 34, 28, .08);
   --md-e2: 0 1px 2px rgba(16, 34, 28, .16), 0 2px 6px 2px rgba(16, 34, 28, .10);
   --md-e3: 0 4px 8px 3px rgba(16, 34, 28, .10), 0 1px 3px rgba(16, 34, 28, .18);
+
+  /* 响应式吸顶与布局高度变量 */
+  --navbar-height: 64px;
+  --menu-toolbar-height: 64px;
+  --sticky-menu-offset: calc(var(--navbar-height) + var(--menu-toolbar-height) + 12px);
 }
 
 body {
@@ -97,7 +102,7 @@ main.container {
   background-color: var(--md-surface) !important;
   border-bottom: 1px solid var(--md-outline-variant);
   box-shadow: none;
-  min-height: 64px;
+  min-height: var(--navbar-height);
   padding-top: .5rem;
   padding-bottom: .5rem;
 }
@@ -152,6 +157,37 @@ main.container {
 .navbar-text {
   color: var(--md-on-surface-variant) !important;
   font-size: .8125rem;
+}
+
+.navbar-toggler {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--md-on-surface-variant);
+  transition: background-color .15s ease;
+}
+
+.navbar-toggler:hover {
+  background-color: var(--md-surface-variant);
+}
+
+.navbar-toggler:focus {
+  box-shadow: none;
+}
+
+.navbar-toggler:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 2px;
+}
+
+.navbar-toggler-icon {
+  width: 1.35rem;
+  height: 1.35rem;
 }
 
 /* ---------- 卡片 ---------- */
@@ -311,6 +347,12 @@ main.container {
   border-radius: 16px;
   box-shadow: var(--md-e1);
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.card .table-responsive {
+  box-shadow: none;
+  border-radius: 12px;
 }
 
 .table {
@@ -996,7 +1038,7 @@ body.has-cart-bar {
   display: flex;
   align-items: center;
   gap: .75rem;
-  padding: .7rem max(1rem, calc((100vw - 1180px) / 2));
+  padding: .7rem max(1rem, calc((100vw - 1180px) / 2)) calc(.7rem + env(safe-area-inset-bottom));
   background-color: var(--md-surface);
   border-top: 1px solid var(--md-outline-variant);
   box-shadow: 0 -6px 20px rgba(16, 34, 28, .10);
@@ -1085,7 +1127,9 @@ body.has-cart-bar {
 
 .cart-sheet .offcanvas-footer {
   display: flex;
-  gap: .5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
   justify-content: flex-end;
   padding: .9rem 1.5rem calc(.9rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--md-outline-variant);
@@ -1253,7 +1297,7 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 /* --- PR #6: 菜单搜索栏 / 吸顶分类 Tab / 空态 --- */
 .menu-toolbar {
   position: sticky;
-  top: 0;
+  top: var(--navbar-height);
   z-index: 1020;
   display: flex;
   flex-wrap: wrap;
@@ -1344,12 +1388,7 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 }
 
 .menu-group {
-  scroll-margin-top: 5.5rem;
-  margin-bottom: 1.5rem;
-}
-
-.menu-group {
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: var(--sticky-menu-offset);
   margin-bottom: 1.5rem;
 }
 
@@ -1375,9 +1414,6 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 /* 卡片本身是 <button>：整块可点，点开对应的对话框 */
 
 /* --- PR #12: 共享规格配置器反馈 / 多行购物车数量 --- */
-flex-wrap: wrap;
-  align-items: center;
-  gap: .5rem .75rem;
 .cart-sheet-summary {
   display: inline-flex;
   align-items: center;
@@ -1431,10 +1467,6 @@ flex-wrap: wrap;
 .cart-bar-coupon.is-ineligible {
   background-color: #fff4e0;
   color: #6b4700;
-}
-
-@media (max-width: 576px) {
-  .cart-bar-hint { display: none; }
 }
 
 .cart-coupon-section {
@@ -1695,8 +1727,21 @@ flex-wrap: wrap;
 /* --- PR #11: 库管员工作台三页签与搜索栏 --- */
 /* ===== 库管员工作台：三页签 + 搜索筛选栏 + 报损确认弹窗 ===== */
 .stocker-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
   border-bottom: 1px solid var(--md-outline-variant);
   gap: .25rem;
+}
+
+.stocker-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.stocker-tabs .nav-item {
+  flex: 0 0 auto;
 }
 
 .stocker-tabs .nav-link {
@@ -1710,6 +1755,7 @@ flex-wrap: wrap;
   color: var(--md-on-surface-variant);
   font-weight: 500;
   font-size: .9375rem;
+  white-space: nowrap;
   background-color: transparent;
   transition: background-color .15s ease, color .15s ease, border-color .15s ease;
 }
@@ -2160,6 +2206,7 @@ flex-wrap: wrap;
   width: 100%;
   max-width: 540px;
   height: 100vh;
+  height: 100dvh;
   background-color: var(--md-surface);
   border-left: 1px solid var(--md-outline-variant);
   box-shadow: var(--md-e3);
@@ -2350,7 +2397,12 @@ flex-wrap: wrap;
   overflow: hidden;
   background-color: var(--md-surface);
 }
-.recipe-editor-table { width: 100%; border-collapse: collapse; }
+.recipe-editor-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.recipe-editor-table { width: 100%; min-width: 24rem; border-collapse: collapse; }
 .recipe-editor-table thead th {
   background-color: var(--md-surface-dim);
   color: var(--md-on-surface-variant);
@@ -2415,7 +2467,7 @@ flex-wrap: wrap;
 
 /* --- 抽屉底部粘性栏 --- */
 .manager-drawer-footer {
-  padding: .85rem 1.35rem 1rem;
+  padding: .85rem 1.35rem calc(1rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--md-outline-variant);
   background-color: var(--md-surface);
   flex-shrink: 0;
@@ -2437,3 +2489,235 @@ flex-wrap: wrap;
 .readiness-banner.is-warning { background-color: var(--md-warning-container); color: var(--md-on-warning-container); }
 .drawer-error-banner { align-items: flex-start; background-color: var(--md-error-container); color: var(--md-on-error-container); }
 .drawer-actions-row { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; }
+
+/* ==========================================================================
+   系统化三级响应式断点体系（992px / 768px / 576px）
+   - < 992px (max-width: 991.98px): 平板与移动端导航折叠态
+   - < 768px (max-width: 767.98px): 窄屏平板与手机工具栏、搜索框与表格滚动提示
+   - < 576px (max-width: 575.98px): 手机端购物车栏、抽屉行折行与紧凑间距
+   ========================================================================== */
+
+@media (max-width: 991.98px) {
+  .navbar-collapse {
+    margin-top: .5rem;
+    padding-top: .65rem;
+    padding-bottom: .35rem;
+    border-top: 1px solid var(--md-outline-variant);
+  }
+
+  .navbar-collapse .navbar-nav {
+    gap: .2rem;
+  }
+
+  .navbar-collapse .nav-link {
+    width: 100%;
+    margin: 0;
+    padding: .55rem .85rem !important;
+    border-radius: 10px;
+  }
+
+  .navbar-collapse .navbar-user-nav {
+    margin-top: .5rem;
+    padding-top: .5rem;
+    border-top: 1px solid var(--md-outline-variant);
+  }
+
+  .navbar-collapse .navbar-text {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .35rem .85rem;
+  }
+
+  .navbar-collapse .navbar-user-nav form {
+    width: 100%;
+  }
+
+  .navbar-collapse .navbar-user-nav button.nav-link {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 767.98px) {
+  :root {
+    --menu-toolbar-height: 112px;
+  }
+
+  .menu-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .6rem;
+    padding: .65rem 0;
+  }
+
+  .menu-search {
+    flex: 1 1 auto;
+    max-width: none;
+    width: 100%;
+  }
+
+  .menu-tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .stocker-search {
+    flex: 1 1 100%;
+    max-width: none;
+    width: 100%;
+  }
+
+  .manager-archive-header {
+    padding: .9rem 1rem;
+  }
+
+  .manager-archive-tools {
+    width: 100%;
+  }
+
+  .manager-search {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  /* 移动端响应式表格右侧渐变滚动提示（滚动至最右侧时自动淡出） */
+  .table-responsive,
+  .recipe-editor-table-wrap {
+    background-image:
+      linear-gradient(to left, var(--md-surface) 30%, rgba(251, 253, 252, 0)),
+      linear-gradient(to left, rgba(20, 32, 27, .14), rgba(20, 32, 27, 0));
+    background-position: right center, right center;
+    background-repeat: no-repeat;
+    background-size: 28px 100%, 14px 100%;
+    background-attachment: local, scroll;
+  }
+}
+
+@media (max-width: 575.98px) {
+  main.container {
+    padding-top: .5rem;
+  }
+
+  .card-body {
+    padding: 1rem;
+  }
+
+  .drink-card {
+    padding: .8rem .95rem;
+    gap: .5rem;
+  }
+
+  .drink-right {
+    gap: .4rem;
+  }
+
+  .cart-bar {
+    gap: .5rem;
+    padding: .65rem .85rem calc(.65rem + env(safe-area-inset-bottom));
+  }
+
+  .cart-bar-summary {
+    gap: .45rem;
+    padding: .25rem .35rem;
+  }
+
+  .cart-bar-hint,
+  .cart-bar-subtotal {
+    display: none;
+  }
+
+  .cart-bar-price-group {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    line-height: 1.2;
+  }
+
+  .cart-bar-total-label {
+    font-size: .6875rem;
+  }
+
+  .cart-bar-total {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .cart-bar-coupon {
+    padding: .1rem .45rem;
+    font-size: .6875rem;
+  }
+
+  .cart-bar-submit {
+    padding: .5rem 1.15rem;
+    min-height: 42px;
+    white-space: nowrap;
+  }
+
+  .cart-sheet .offcanvas-header {
+    padding: 1rem 1rem .5rem;
+  }
+
+  .cart-sheet .offcanvas-body {
+    padding: .25rem 1rem .85rem;
+  }
+
+  .cart-sheet .offcanvas-footer {
+    padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+    gap: .45rem;
+  }
+
+  .cart-line {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .45rem .65rem;
+  }
+
+  .cart-line-main {
+    flex: 1 1 100%;
+  }
+
+  .cart-line-right {
+    width: 100%;
+    justify-content: flex-end;
+    gap: .35rem;
+  }
+
+  .cart-line-price {
+    min-width: 0;
+    margin-right: auto;
+    text-align: left;
+  }
+
+  .stocker-tabs .nav-link {
+    padding: .55rem .8rem;
+    font-size: .875rem;
+  }
+
+  .manager-drawer-header,
+  .manager-drawer-body {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .manager-drawer-footer {
+    padding: .75rem 1rem calc(.85rem + env(safe-area-inset-bottom));
+  }
+
+  .drawer-section-head {
+    flex-wrap: wrap;
+  }
+
+  .drawer-basic-grid,
+  .sugar-tier-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .drawer-actions-row {
+    flex-wrap: wrap;
+  }
+
+  .drawer-actions-row .btn {
+    flex: 1 1 auto;
+  }
+}
