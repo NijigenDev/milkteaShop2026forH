@@ -648,6 +648,12 @@ main.container {
   transition: background-color .15s ease, border-color .15s ease;
 }
 
+.form-select {
+  padding-right: 2.25rem;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
 .form-control:hover,
 .form-select:hover {
   background-color: var(--md-surface-variant-hover);
@@ -678,6 +684,10 @@ main.container {
   padding: .35rem .6rem;
   font-size: .875rem;
   border-radius: 4px 4px 0 0;
+}
+
+.form-select-sm {
+  padding-right: 2rem;
 }
 
 .form-control-sm:focus,
@@ -1076,6 +1086,8 @@ hr {
 }
 
 .drink-chevron {
+  flex-shrink: 0;
+  line-height: 1;
   color: var(--md-on-surface-variant);
   font-size: .95rem;
 }
