@@ -156,7 +156,7 @@
           <span class="tabular-nums">当前目标人群：{{ segment_label }} · {{ matched_count }} 位会员</span>
         </div>
 
-        <form method="post" action="{{ url_for('manager.issue_coupons') }}" id="issueCouponsForm">
+        <form method="post" action="{{ url_for('manager.issue_coupons') }}" id="issueCouponsForm" data-no-submit-guard="1">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="hidden" name="issue_token" value="{{ issue_token }}">
           <input type="hidden" name="member_tier" value="{{ filters.member_tier }}">
@@ -400,18 +400,15 @@
 
     var issueForm = document.getElementById("issueCouponsForm");
     var issueBtn = document.getElementById("issueSubmitBtn");
-    var issueIcon = document.getElementById("issueSubmitIcon");
-    var issueLabel = document.getElementById("issueSubmitLabel");
-    if (issueForm && issueBtn && issueIcon && issueLabel) {
+    if (issueForm && issueBtn) {
       var initialDisabled = issueBtn.disabled;
-      var initialLabelText = issueLabel.textContent;
-      var initialIconClass = issueIcon.className;
 
       var resetSubmitState = function () {
-        issueForm.dataset.submitting = "0";
+        delete issueForm.dataset.submitting;
+        if (typeof window.setButtonLoading === "function") {
+          window.setButtonLoading(issueBtn, false);
+        }
         issueBtn.disabled = initialDisabled;
-        issueIcon.className = initialIconClass;
-        issueLabel.textContent = initialLabelText;
       };
 
       window.addEventListener("pageshow", resetSubmitState);
@@ -422,9 +419,11 @@
           return;
         }
         issueForm.dataset.submitting = "1";
-        issueBtn.disabled = true;
-        issueIcon.className = "bi bi-hourglass-split";
-        issueLabel.textContent = "正在发放优惠券...";
+        if (typeof window.setButtonLoading === "function") {
+          window.setButtonLoading(issueBtn, true, "正在发放优惠券...");
+        } else {
+          issueBtn.disabled = true;
+        }
       });
     }
   })();

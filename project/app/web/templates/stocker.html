@@ -665,7 +665,16 @@
               </tr>
             {% endfor %}
               <tr data-stocktake-empty hidden>
-                <td colspan="9" class="text-center text-muted py-4">没有符合条件的原料。</td>
+                <td colspan="9">
+                  {{ empty_state(
+                    icon='bi-funnel',
+                    title='没有符合条件的原料',
+                    subtitle='试试更换搜索关键词，或取消「仅看有差异项」筛选查看全部盘点原料。',
+                    action_label='重置筛选',
+                    action_attrs='data-stocktake-reset',
+                    variant='compact'
+                  ) }}
+                </td>
               </tr>
             </tbody>
           </table>

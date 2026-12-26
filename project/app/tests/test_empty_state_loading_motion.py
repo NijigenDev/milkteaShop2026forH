@@ -215,29 +215,79 @@ def test_app_css_motion_tokens_keyframes_micro_interactions_and_reduced_motion()
 
 def test_js_loading_and_guard_hooks_present():
     base_html = (TEMPLATES_DIR / "base.html").read_text(encoding="utf-8")
+    assert "js/ui_feedback.js" in base_html
     assert "js/form_guard.js" in base_html
+    assert base_html.index("bootstrap.bundle.min.js") < base_html.index("js/ui_feedback.js") < base_html.index("js/form_guard.js")
+    assert 'id="globalConfirmModal"' in base_html
+    assert 'class="modal-content drink-modal"' in base_html
+
+    feedback_js = (JS_DIR / "ui_feedback.js").read_text(encoding="utf-8")
+    assert "setButtonLoading" in feedback_js
+    assert "showConfirmModal" in feedback_js
+    assert "btn-spinner" in feedback_js
+    assert "aria-busy" in feedback_js
+    assert "has-global-confirm-modal" in feedback_js
 
     menu_js = (JS_DIR / "menu.js").read_text(encoding="utf-8")
     assert "data-page-submit" in menu_js
-    assert "btn-spinner" in menu_js
+    assert "setButtonLoading" in menu_js
     assert "is-popping" in menu_js
     assert "pageshow" in menu_js
     assert "data-menu-search-clear" in menu_js
 
     stocker_js = (JS_DIR / "stocker.js").read_text(encoding="utf-8")
-    assert "btn-spinner" in stocker_js
+    assert "setButtonLoading" in stocker_js
+    assert "正在提交盘点..." in stocker_js
+    assert "正在提交盘点…" not in stocker_js
     assert "pageshow" in stocker_js
     assert "data-inventory-reset" in stocker_js
+    assert "data-stocktake-reset" in stocker_js
     assert "data-switch-tab" in stocker_js
 
     drawer_js = (JS_DIR / "manager_recipe_drawer.js").read_text(encoding="utf-8")
     assert "skeleton-bar" in drawer_js
     assert "aria-busy" in drawer_js
-    assert "btn-spinner" in drawer_js
+    assert "setButtonLoading" in drawer_js
+    assert "showConfirmModal" in drawer_js
+    assert "empty-state--compact" in drawer_js
     assert "保存中..." in drawer_js
     assert "product-archive-search-empty" in drawer_js
 
     guard_js = (JS_DIR / "form_guard.js").read_text(encoding="utf-8")
     assert "data-submitter-proxy" in guard_js
     assert "pageshow" in guard_js
-    assert "btn-spinner" in guard_js
+    assert "setButtonLoading" in guard_js
+    assert "showConfirmModal" in guard_js
+    assert "confirmMessage" in guard_js
+
+
+def test_zero_native_confirm_and_unified_feedback_contracts():
+    for path in list(TEMPLATES_DIR.rglob("*.html")) + list(JS_DIR.rglob("*.js")):
+        content = path.read_text(encoding="utf-8")
+        assert "confirm(" not in content, f"Native confirm() found in {path}"
+
+    orders_html = (TEMPLATES_DIR / "orders.html").read_text(encoding="utf-8")
+    assert "data-confirm-message" in orders_html
+    assert "data-confirm-title" in orders_html
+    assert "onsubmit=" not in orders_html
+
+    maker_html = (TEMPLATES_DIR / "maker.html").read_text(encoding="utf-8")
+    assert "data-confirm-message" in maker_html
+    assert "data-confirm-title" in maker_html
+    assert "onsubmit=" not in maker_html
+
+    crm_html = (TEMPLATES_DIR / "manager_crm.html").read_text(encoding="utf-8")
+    assert 'id="issueCouponsForm" data-no-submit-guard="1"' in crm_html
+    assert "bi-hourglass-split" not in crm_html
+    assert "setButtonLoading" in crm_html
+
+    stocker_html = (TEMPLATES_DIR / "stocker.html").read_text(encoding="utf-8")
+    assert "data-stocktake-reset" in stocker_html
+
+    css = CSS_PATH.read_text(encoding="utf-8")
+    drawer_z = re.search(r"--z-drawer:\s*(\d+)", css)
+    confirm_bd_z = re.search(r"--z-confirm-backdrop:\s*(\d+)", css)
+    confirm_z = re.search(r"--z-confirm-modal:\s*(\d+)", css)
+    assert drawer_z and confirm_bd_z and confirm_z
+    assert int(confirm_bd_z.group(1)) > int(drawer_z.group(1))
+    assert int(confirm_z.group(1)) > int(confirm_bd_z.group(1))

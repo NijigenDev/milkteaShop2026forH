@@ -68,9 +68,12 @@
             </form>
             {% if o.can_cancel %}
               <form method="post" action="{{ url_for('maker.cancel_order', order_id=o.order_id) }}"
-                    onsubmit="return confirm('取消后原料会退回、积分会扣回，确定取消这张单吗？');">
+                    data-confirm-title="确认取消订单"
+                    data-confirm-message="取消后原料会退回、积分会扣回，确定取消这张单吗？"
+                    data-confirm-ok="确认取消"
+                    data-confirm-tone="danger">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-outline-danger kds-cancel-btn" type="submit">取消</button>
+                <button class="btn btn-outline-danger kds-cancel-btn" type="submit" data-loading-text="取消中...">取消</button>
               </form>
             {% endif %}
           </div>
