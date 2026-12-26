@@ -38,7 +38,7 @@
   <section class="menu-group" id="menu-cat-{{ loop.index0 }}"
            data-menu-group="menu-cat-{{ loop.index0 }}"
            aria-labelledby="menu-heading-{{ loop.index0 }}">
-    <h6 class="menu-section" id="menu-heading-{{ loop.index0 }}">{{ g.category_name }}</h6>
+    <h2 class="section-title menu-section" id="menu-heading-{{ loop.index0 }}">{{ g.category_name }}</h2>
     <div class="row row-cols-1 row-cols-md-2 g-3">
       {% for p in g.cards %}
         <div class="col" data-menu-item data-search-text="{{ p.product_name }} {{ g.category_name }}">
@@ -51,7 +51,7 @@
             </span>
             <span class="drink-right">
               <span class="drink-picked" data-picked hidden></span>
-              <span class="drink-price">
+              <span class="drink-price tabular-nums">
                 ¥{{ '%.2f'|format(p.price_min) }}{% if p.price_max > p.price_min %} 起{% endif %}
               </span>
               <i class="bi bi-sliders2 drink-chevron"></i>
@@ -67,7 +67,7 @@
   <section class="menu-group" id="menu-cat-soldout"
            data-menu-group="menu-cat-soldout"
            aria-labelledby="menu-heading-soldout">
-    <h6 class="menu-section" id="menu-heading-soldout">今日售罄</h6>
+    <h2 class="section-title menu-section" id="menu-heading-soldout">今日售罄</h2>
     <div class="row row-cols-1 row-cols-md-2 g-3">
       {% for p in cards.sold_out %}
         <div class="col" data-menu-item data-search-text="{{ p.product_name }} {{ p.category_name }}">
@@ -100,7 +100,7 @@
         <div class="modal-content drink-modal">
           <div class="modal-header">
             <div>
-              <h5 class="modal-title" id="drink-label-{{ p.product_id }}">{{ p.product_name }}</h5>
+              <h3 class="modal-title" id="drink-label-{{ p.product_id }}">{{ p.product_name }}</h3>
               <p class="modal-sub">{{ p.category_name }}</p>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
@@ -175,7 +175,7 @@
           </div>
 
           <div class="modal-footer">
-            <span class="drink-subtotal" data-subtotal>小计 ¥0.00</span>
+            <span class="drink-subtotal tabular-nums" data-subtotal>小计 ¥0.00</span>
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">关闭</button>
             <button type="button" class="btn btn-primary" data-add>加入订单</button>
           </div>
@@ -193,7 +193,7 @@
     <div class="modal-content drink-modal">
       <div class="modal-header">
         <div>
-          <h5 class="modal-title" id="drinkConfiguratorTitle" data-config-title>选择规格</h5>
+          <h3 class="modal-title" id="drinkConfiguratorTitle" data-config-title>选择规格</h3>
           <p class="modal-sub" data-config-sub></p>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
@@ -258,7 +258,7 @@
       </div>
 
       <div class="modal-footer">
-        <span class="drink-subtotal" data-config-subtotal>单价 ¥0.00 · 小计 ¥0.00</span>
+        <span class="drink-subtotal tabular-nums" data-config-subtotal>单价 ¥0.00 · 小计 ¥0.00</span>
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">关闭</button>
         <button type="button" class="btn btn-primary" data-config-save>加入订单</button>
       </div>

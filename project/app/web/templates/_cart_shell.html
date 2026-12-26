@@ -8,12 +8,12 @@
   <button type="button" class="cart-bar-summary" data-bs-toggle="offcanvas"
           data-bs-target="#cartSheet" aria-controls="cartSheet" aria-label="查看购物车">
     <i class="bi bi-bag"></i>
-    <span class="cart-bar-count" data-cart-count>0 杯</span>
+    <span class="cart-bar-count tabular-nums" data-cart-count>0 杯</span>
     <span class="cart-bar-coupon" data-cart-bar-coupon hidden></span>
     <span class="cart-bar-price-group">
       <span class="cart-bar-total-label" data-cart-total-label hidden>预计实付</span>
-      <span class="cart-bar-total" data-cart-total>¥0.00</span>
-      <span class="cart-bar-subtotal price-was" data-cart-bar-subtotal hidden>¥0.00</span>
+      <span class="cart-bar-total tabular-nums" data-cart-total>¥0.00</span>
+      <span class="cart-bar-subtotal price-was tabular-nums" data-cart-bar-subtotal hidden>¥0.00</span>
     </span>
     <span class="cart-bar-hint">查看购物车</span>
   </button>
@@ -25,7 +25,7 @@
 <div class="offcanvas offcanvas-bottom cart-sheet" tabindex="-1" id="cartSheet"
      aria-labelledby="cartSheetLabel">
   <div class="offcanvas-header">
-    <h5 class="offcanvas-title" id="cartSheetLabel">购物车</h5>
+    <h2 class="offcanvas-title" id="cartSheetLabel">购物车</h2>
     <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="关闭"></button>
   </div>
   <div class="offcanvas-body">
@@ -46,23 +46,23 @@
     <div class="cart-summary" data-cart-summary hidden>
       <div class="cart-summary-row">
         <span>商品小计</span>
-        <span data-cart-subtotal>¥0.00</span>
+        <span class="tabular-nums" data-cart-subtotal>¥0.00</span>
       </div>
       <div class="cart-summary-row cart-summary-discount" data-cart-discount-row hidden>
         <span>优惠券抵扣</span>
-        <span data-cart-discount>-¥0.00</span>
+        <span class="tabular-nums" data-cart-discount>-¥0.00</span>
       </div>
       <div class="cart-summary-row cart-summary-total">
         <span data-cart-payable-label>预计实付</span>
-        <span data-cart-payable>¥0.00</span>
+        <span class="tabular-nums" data-cart-payable>¥0.00</span>
       </div>
     </div>
   </div>
   <div class="offcanvas-footer">
     <button type="button" class="btn btn-outline-secondary me-auto" data-cart-clear>清空</button>
     <div class="cart-sheet-summary" aria-live="polite">
-      <span class="cart-bar-count" data-cart-sheet-count>0 杯</span>
-      <span class="cart-bar-total" data-cart-sheet-total>¥0.00</span>
+      <span class="cart-bar-count tabular-nums" data-cart-sheet-count>0 杯</span>
+      <span class="cart-bar-total tabular-nums" data-cart-sheet-total>¥0.00</span>
     </div>
     <button type="button" class="btn btn-outline-primary" data-bs-dismiss="offcanvas">继续点单</button>
     <button type="submit" class="btn btn-primary" data-cart-submit>

@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% block title %}我的积分{% endblock %}
 {% block content %}
+<h1 class="page-title mb-3">我的积分</h1>
 <div class="row g-3">
   <div class="col-md-4">
     <div class="card shadow-sm">
       <div class="card-body">
         <div class="text-muted small">当前积分</div>
-        <div class="display-6 fw-bold mt-1 text-brand-primary">{{ member.points_balance }}</div>
+        <div class="display-6 fw-bold mt-1 text-brand-primary tabular-nums">{{ member.points_balance }}</div>
         <div class="text-muted small mt-2">会员码 {{ member.member_code }}</div>
         <div class="border-top mt-3 pt-3">
           <a class="btn btn-sm btn-outline-primary" href="{{ url_for('member.coupons') }}">
@@ -19,7 +20,7 @@
   <div class="col-md-8">
     <div class="card shadow-sm">
       <div class="card-body">
-        <h6 class="card-title">最近积分流水</h6>
+        <h2 class="subsection-title mb-2">最近积分流水</h2>
         {% if points_denied %}
           <div class="alert alert-warning py-2 small">
             积分流水明细暂不可用，不影响您当前积分余额的使用，请稍后再试或联系门店店员。
@@ -31,8 +32,8 @@
           {% for p in points %}
             <tr>
               <td>{{ p.type_label }}</td>
-              <td class="text-end fw-medium {{ 'text-success' if p.point_change > 0 else 'text-danger' }}">{{ '%+d'|format(p.point_change) }}</td>
-              <td class="text-end text-muted small">{{ p.change_time|dtminute }}</td>
+              <td class="text-end fw-medium tabular-nums {{ 'text-success' if p.point_change > 0 else 'text-danger' }}">{{ '%+d'|format(p.point_change) }}</td>
+              <td class="text-end text-muted small tabular-nums">{{ p.change_time|dtminute }}</td>
             </tr>
           {% else %}
             <tr><td colspan="3" class="text-muted">暂无流水</td></tr>
@@ -45,14 +46,14 @@
 </div>
 
 <div class="d-flex align-items-baseline justify-content-between mt-4 mb-2">
-  <h6 class="m-0">最近 5 笔订单</h6>
+  <h2 class="section-title m-0">最近 5 笔订单</h2>
   <a class="small fw-medium text-decoration-none" href="{{ url_for('member.orders') }}">查看全部订单</a>
 </div>
 <ul class="list-group">
   {% for o in orders %}
     <li class="list-group-item d-flex justify-content-between">
-      <span><code>{{ o.order_no }}</code> · 取餐号 {{ o.pickup_no }}</span>
-      <span>{{ '%.2f'|format(o.amount_paid) }} 元 · {{ states.get(o.status, o.status) }}</span>
+      <span class="tabular-nums"><code>{{ o.order_no }}</code> · 取餐号 {{ o.pickup_no }}</span>
+      <span class="tabular-nums">{{ '%.2f'|format(o.amount_paid) }} 元 · {{ states.get(o.status, o.status) }}</span>
     </li>
   {% else %}
     <li class="list-group-item text-muted">暂无订单</li>

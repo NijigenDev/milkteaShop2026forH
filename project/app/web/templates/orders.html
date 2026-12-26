@@ -2,11 +2,11 @@
 {% block title %}我的订单{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap align-items-baseline justify-content-between mb-3">
-  <h4 class="mb-0">我的订单</h4>
+  <h1 class="page-title mb-0">我的订单</h1>
   <span class="small text-muted">进行中的订单在主表格，已结束的收进「历史订单」</span>
 </div>
 
-<h6 class="mb-2">进行中{% if active_orders %}（{{ active_orders|length }}）{% endif %}</h6>
+<h2 class="section-title mb-2">进行中{% if active_orders %}（{{ active_orders|length }}）{% endif %}</h2>
 
 {% if active_orders %}
   <div class="table-responsive">
@@ -32,11 +32,11 @@
               {% if o.status_hint %}<span class="order-hint">{{ o.status_hint }}</span>{% endif %}
             </div>
           </td>
-          <td class="text-end">
+          <td class="text-end tabular-nums">
             {{ '%.2f'|format(o.amount_paid) }}
             {% if o.discount_amount and o.discount_amount > 0 %}<span class="price-was">{{ '%.2f'|format(o.original_amount) }}</span>{% endif %}
           </td>
-          <td class="text-muted small">{{ o.order_time }}</td>
+          <td class="text-muted small tabular-nums">{{ o.order_time }}</td>
           <td class="text-end">
             {% if o.status == 'PENDING' %}
               <form method="post" action="{{ url_for('member.cancel_order', order_id=o.order_id) }}"
@@ -83,15 +83,15 @@
       {% for o in history_orders %}
         <tr>
           <td><code>{{ o.order_no }}</code></td>
-          <td>{{ o.business_date }}</td>
-          <td>{{ o.pickup_no }}</td>
-          <td class="text-end">
+          <td class="tabular-nums">{{ o.business_date }}</td>
+          <td class="tabular-nums">{{ o.pickup_no }}</td>
+          <td class="text-end tabular-nums">
             {{ '%.2f'|format(o.amount_paid) }}
             {% if o.discount_amount and o.discount_amount > 0 %}<span class="price-was">{{ '%.2f'|format(o.original_amount) }}</span>{% endif %}
           </td>
           <td>{{ o.pay_status }}</td>
           <td><span class="badge bg-{{ o.status_tone }}">{{ o.status_label }}</span></td>
-          <td class="text-muted small">{{ o.order_time }}</td>
+          <td class="text-muted small tabular-nums">{{ o.order_time }}</td>
         </tr>
       {% endfor %}
       </tbody>
