@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}茶颜小铺{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
@@ -15,39 +15,46 @@
     <a class="navbar-brand" href="{{ home_url() }}">
       <i class="bi bi-cup-straw"></i> 茶颜小铺 · 点单
     </a>
-    <div class="navbar-nav me-auto">
-      {% if g.member %}
-        <a class="nav-link {{ 'active' if ep == 'member.menu' }}" href="{{ url_for('member.menu') }}"><i class="bi bi-card-list"></i>菜单</a>
-        <a class="nav-link {{ 'active' if ep == 'member.orders' }}" href="{{ url_for('member.orders') }}"><i class="bi bi-receipt"></i>我的订单</a>
-        <a class="nav-link {{ 'active' if ep == 'member.coupons' }}" href="{{ url_for('member.coupons') }}"><i class="bi bi-ticket-perforated"></i>我的券</a>
-        <a class="nav-link {{ 'active' if ep == 'member.me' }}" href="{{ url_for('member.me') }}"><i class="bi bi-coin"></i>我的积分</a>
-      {% elif g.staff %}
-        {% if g.current_role in ('CASHIER', 'MANAGER') %}
-          <a class="nav-link {{ 'active' if ep == 'cashier.index' }}" href="{{ url_for('cashier.index') }}"><i class="bi bi-cash-coin"></i>收银台</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+            data-bs-target="#mainNavbar" aria-controls="mainNavbar"
+            aria-expanded="false" aria-label="切换导航菜单">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNavbar">
+      <div class="navbar-nav me-auto">
+        {% if g.member %}
+          <a class="nav-link {{ 'active' if ep == 'member.menu' }}" href="{{ url_for('member.menu') }}"><i class="bi bi-card-list"></i>菜单</a>
+          <a class="nav-link {{ 'active' if ep == 'member.orders' }}" href="{{ url_for('member.orders') }}"><i class="bi bi-receipt"></i>我的订单</a>
+          <a class="nav-link {{ 'active' if ep == 'member.coupons' }}" href="{{ url_for('member.coupons') }}"><i class="bi bi-ticket-perforated"></i>我的券</a>
+          <a class="nav-link {{ 'active' if ep == 'member.me' }}" href="{{ url_for('member.me') }}"><i class="bi bi-coin"></i>我的积分</a>
+        {% elif g.staff %}
+          {% if g.current_role in ('CASHIER', 'MANAGER') %}
+            <a class="nav-link {{ 'active' if ep == 'cashier.index' }}" href="{{ url_for('cashier.index') }}"><i class="bi bi-cash-coin"></i>收银台</a>
+          {% endif %}
+          {% if g.current_role in ('MAKER', 'MANAGER') %}
+            <a class="nav-link {{ 'active' if ep == 'maker.board' }}" href="{{ url_for('maker.board') }}"><i class="bi bi-cup-hot"></i>制作台</a>
+          {% endif %}
+          {% if g.current_role in ('STOCKER', 'MANAGER') %}
+            <a class="nav-link {{ 'active' if ep == 'stocker.index' }}" href="{{ url_for('stocker.index') }}"><i class="bi bi-box-seam"></i>库存</a>
+          {% endif %}
+          {% if g.current_role == 'MANAGER' %}
+            <a class="nav-link {{ 'active' if ep == 'manager.index' }}" href="{{ url_for('manager.index') }}"><i class="bi bi-speedometer2"></i>店长台</a>
+            <a class="nav-link {{ 'active' if ep == 'manager.crm_page' }}" href="{{ url_for('manager.crm_page') }}"><i class="bi bi-people"></i>会员与营销</a>
+          {% endif %}
         {% endif %}
-        {% if g.current_role in ('MAKER', 'MANAGER') %}
-          <a class="nav-link {{ 'active' if ep == 'maker.board' }}" href="{{ url_for('maker.board') }}"><i class="bi bi-cup-hot"></i>制作台</a>
+      </div>
+      <div class="navbar-nav navbar-user-nav">
+        {% if g.member %}
+          <span class="navbar-text me-lg-3"><i class="bi bi-person-circle"></i> {{ g.member.member_name }}（{{ g.member.member_phone }}）</span>
+          <form class="d-inline" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="nav-link btn btn-link border-0 bg-transparent"><i class="bi bi-box-arrow-right"></i>退出</button></form>
+        {% elif g.staff %}
+          <span class="navbar-text me-lg-3"><i class="bi bi-person-badge"></i> {{ g.staff.employee_name }} · {{ g.staff.role }}</span>
+          <form class="d-inline" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="nav-link btn btn-link border-0 bg-transparent"><i class="bi bi-box-arrow-right"></i>退出</button></form>
+        {% else %}
+          <a class="nav-link {{ 'active' if ep == 'auth.login' }}" href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right"></i>会员登录</a>
+          <a class="nav-link {{ 'active' if ep == 'auth.staff_login' }}" href="{{ url_for('auth.staff_login') }}"><i class="bi bi-person-gear"></i>员工登录</a>
         {% endif %}
-        {% if g.current_role in ('STOCKER', 'MANAGER') %}
-          <a class="nav-link {{ 'active' if ep == 'stocker.index' }}" href="{{ url_for('stocker.index') }}"><i class="bi bi-box-seam"></i>库存</a>
-        {% endif %}
-        {% if g.current_role == 'MANAGER' %}
-          <a class="nav-link {{ 'active' if ep == 'manager.index' }}" href="{{ url_for('manager.index') }}"><i class="bi bi-speedometer2"></i>店长台</a>
-          <a class="nav-link {{ 'active' if ep == 'manager.crm_page' }}" href="{{ url_for('manager.crm_page') }}"><i class="bi bi-people"></i>会员与营销</a>
-        {% endif %}
-      {% endif %}
-    </div>
-    <div class="navbar-nav">
-      {% if g.member %}
-        <span class="navbar-text me-3"><i class="bi bi-person-circle"></i> {{ g.member.member_name }}（{{ g.member.member_phone }}）</span>
-        <form class="d-inline" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="nav-link btn btn-link border-0 bg-transparent"><i class="bi bi-box-arrow-right"></i>退出</button></form>
-      {% elif g.staff %}
-        <span class="navbar-text me-3"><i class="bi bi-person-badge"></i> {{ g.staff.employee_name }} · {{ g.staff.role }}</span>
-        <form class="d-inline" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="nav-link btn btn-link border-0 bg-transparent"><i class="bi bi-box-arrow-right"></i>退出</button></form>
-      {% else %}
-        <a class="nav-link {{ 'active' if ep == 'auth.login' }}" href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right"></i>会员登录</a>
-        <a class="nav-link {{ 'active' if ep == 'auth.staff_login' }}" href="{{ url_for('auth.staff_login') }}"><i class="bi bi-person-gear"></i>员工登录</a>
-      {% endif %}
+      </div>
     </div>
   </div>
 </nav>

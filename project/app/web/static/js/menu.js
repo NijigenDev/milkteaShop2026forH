@@ -80,17 +80,57 @@
   });
 
   if (groups.length && tabs.length && "IntersectionObserver" in window) {
-    var observer = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting && !entry.target.hidden) {
-            setActiveTab(entry.target.getAttribute("data-menu-group"));
-          }
-        });
-      },
-      { rootMargin: "-96px 0px -65% 0px", threshold: 0 }
-    );
-    groups.forEach(function (g) { observer.observe(g); });
+    var navEl = document.querySelector(".navbar");
+    var navCollapseEl = document.getElementById("mainNavbar");
+    var toolbarEl = document.querySelector("[data-menu-toolbar]");
+    var observer = null;
+    var lastTopOffset = 0;
+
+    function computeStickyOffset() {
+      var navExpanded = navCollapseEl && navCollapseEl.classList.contains("show");
+      var navH = (!navExpanded && navEl) ? Math.ceil(navEl.getBoundingClientRect().height) : 64;
+      var barH = toolbarEl ? Math.ceil(toolbarEl.getBoundingClientRect().height) : 64;
+      return { navH: navH, total: navH + barH + 12 };
+    }
+
+    function setupGroupObserver() {
+      var metrics = computeStickyOffset();
+      var topOffset = metrics.total;
+      if (!navCollapseEl || !navCollapseEl.classList.contains("show")) {
+        document.documentElement.style.setProperty("--navbar-height", metrics.navH + "px");
+      }
+      document.documentElement.style.setProperty("--sticky-menu-offset", topOffset + "px");
+      if (observer && Math.abs(topOffset - lastTopOffset) <= 4) return;
+      if (observer) observer.disconnect();
+      lastTopOffset = topOffset;
+      observer = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting && !entry.target.hidden) {
+              setActiveTab(entry.target.getAttribute("data-menu-group"));
+            }
+          });
+        },
+        { rootMargin: "-" + topOffset + "px 0px -60% 0px", threshold: 0 }
+      );
+      groups.forEach(function (g) { observer.observe(g); });
+    }
+
+    setupGroupObserver();
+    var resizeTimer = null;
+    function scheduleObserverUpdate() {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(setupGroupObserver, 120);
+    }
+    window.addEventListener("resize", scheduleObserverUpdate);
+    if ("ResizeObserver" in window) {
+      var ro = new ResizeObserver(scheduleObserverUpdate);
+      if (navEl) ro.observe(navEl);
+      if (toolbarEl) ro.observe(toolbarEl);
+    }
+    if (navCollapseEl) {
+      navCollapseEl.addEventListener("hidden.bs.collapse", scheduleObserverUpdate);
+    }
   }
 
 
