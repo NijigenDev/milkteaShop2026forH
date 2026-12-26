@@ -1,12 +1,9 @@
 {% extends "base.html" %}
 {% block title %}店长工作台{% endblock %}
 {% block content %}
-<h4 class="mb-3">店长工作台</h4>
+<h4 class="mb-2">店长工作台</h4>
 <p class="text-muted small">
-  日报与区间汇总分别调 <code>dbo.usp_daily_report</code> 与 <code>dbo.usp_sales_report</code>，
-  商品排行来自 <code>dbo.fn_sales_summary</code>（第 10 周任务⑥：统计在库内、页面只调用）；
-  商品档案是<strong>只有店长能写</strong>的对象。删除的等价物是「下架」——
-  历史订单仍指向这个商品，硬删会让明细失去引用。
+  查看门店近 7 天营收趋势、热销商品排行与商品上下架维护；停售商品请使用「下架」以保留历史订单记录。
 </p>
 
 <div class="row g-3 mt-1">
@@ -14,7 +11,7 @@
     <div class="card chart-card">
       <div class="card-body">
         <h6 class="card-title mb-1">近 7 天趋势</h6>
-        <p class="chart-sub">柱＝实收（元，左轴）　线＝订单数（右轴）· 只列有订单的营业日，<strong>断档处断开不连线</strong>（浅色标签为无记录区间）</p>
+        <p class="chart-sub">薄荷青柱＝实收（元，左轴）　暖茶琥珀线＝订单数（右轴）· 仅列有订单的营业日，断档处不连线</p>
         <div class="chart-holder"><canvas id="trendChart"></canvas></div>
       </div>
     </div>
@@ -23,7 +20,7 @@
     <div class="card chart-card">
       <div class="card-body">
         <h6 class="card-title mb-1">销量 Top 10</h6>
-        <p class="chart-sub">杯数降序（有效口径 <code>pay_status = 'SUCCESS' AND order_status <> 'CANCELLED'</code>）</p>
+        <p class="chart-sub">按已付款有效订单的销售杯数降序统计</p>
         <div class="chart-holder"><canvas id="topChart"></canvas></div>
       </div>
     </div>
@@ -93,7 +90,7 @@
   </table>
 </div>
 
-<h6 class="mt-4">商品销量 Top 10（有效口径：<code>pay_status = 'SUCCESS'</code>）</h6>
+<h6 class="mt-4">商品销量 Top 10（按已付款有效订单统计）</h6>
 <div class="table-responsive">
   <table class="table">
     <thead>
@@ -381,7 +378,9 @@
       primary: "#146b56",
       container: "rgba(20, 107, 86, .20)",
       hover: "rgba(20, 107, 86, .32)",
-      variant: "#dfeee8",
+      amber: "#c87d2f",
+      amberDark: "#9e5814",
+      variant: "#ebe5d9",
       ink: "#14201b",
       muted: "#43564d"
     };
@@ -411,13 +410,14 @@
               type: "line",
               label: "订单数",
               data: data.trend.orders,
-              borderColor: C.primary,
-              backgroundColor: C.primary,
-              borderWidth: 2,
+              borderColor: C.amber,
+              backgroundColor: C.amber,
+              borderWidth: 2.5,
               tension: 0.35,
               spanGaps: false,          // 缺口处不连线（数据里那些 None）
-              pointRadius: 3,
+              pointRadius: 3.5,
               pointBackgroundColor: "#fff",
+              pointBorderColor: C.amber,
               pointBorderWidth: 2,
               yAxisID: "y1"
             }
@@ -440,13 +440,13 @@
               position: "left",
               beginAtZero: true,
               grid: { color: C.variant },
-              title: { display: true, text: "实收（元）" }
+              title: { display: true, text: "实收（元）", color: C.primary }
             },
             y1: {
               position: "right",
               beginAtZero: true,
               grid: { display: false },
-              title: { display: true, text: "订单数" }
+              title: { display: true, text: "订单数", color: C.amberDark }
             },
             x: {
               grid: { display: false },

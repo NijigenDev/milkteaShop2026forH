@@ -3,53 +3,57 @@
 {% block content %}
 <div class="d-flex flex-wrap align-items-baseline justify-content-between mb-3">
   <h4 class="mb-0">我的订单</h4>
-  <span class="small text-muted">进行中的订单在主表格，已结束的收进「历史订单」</span>
+  <span class="small text-muted">进行中的订单以取餐凭证展示，已结束的收进「历史订单」</span>
 </div>
 
 <h6 class="mb-2">进行中{% if active_orders %}（{{ active_orders|length }}）{% endif %}</h6>
 
 {% if active_orders %}
-  <div class="table-responsive">
-    <table class="table align-middle">
-      <thead>
-        <tr>
-          <th>单号</th>
-          <th>取餐号</th>
-          <th>状态</th>
-          <th class="text-end">实付</th>
-          <th>下单时间</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-      {% for o in active_orders %}
-        <tr>
-          <td><code>{{ o.order_no }}</code></td>
-          <td><span class="pickup-no">{{ o.pickup_no }}</span></td>
-          <td>
-            <div class="order-status-cell">
-              <span class="badge bg-{{ o.status_tone }}">{{ o.status_label }}</span>
-              {% if o.status_hint %}<span class="order-hint">{{ o.status_hint }}</span>{% endif %}
+  <div class="row row-cols-1 row-cols-md-2 g-3">
+  {% for o in active_orders %}
+    <div class="col">
+      <article class="pickup-ticket h-100{% if o.status == 'PENDING' %} pickup-ticket--pending{% endif %}">
+        <div class="pickup-ticket-header">
+          <span class="badge bg-{{ o.status_tone }}">{{ o.status_label }}</span>
+          <span class="small text-muted"><i class="bi bi-clock me-1" aria-hidden="true"></i>{{ o.order_time }}</span>
+        </div>
+
+        <div class="pickup-ticket-body">
+          <div class="pickup-ticket-code-wrap">
+            <span class="pickup-ticket-label">取餐号</span>
+            <span class="pickup-ticket-no">{{ o.pickup_no }}</span>
+          </div>
+          <div class="pickup-ticket-amount">
+            <div class="pickup-ticket-label">实付金额</div>
+            <div>
+              <span class="pickup-ticket-paid">¥{{ '%.2f'|format(o.amount_paid) }}</span>
+              {% if o.discount_amount and o.discount_amount > 0 %}
+                <span class="price-was">¥{{ '%.2f'|format(o.original_amount) }}</span>
+              {% endif %}
             </div>
-          </td>
-          <td class="text-end">
-            {{ '%.2f'|format(o.amount_paid) }}
-            {% if o.discount_amount and o.discount_amount > 0 %}<span class="price-was">{{ '%.2f'|format(o.original_amount) }}</span>{% endif %}
-          </td>
-          <td class="text-muted small">{{ o.order_time }}</td>
-          <td class="text-end">
-            {% if o.status == 'PENDING' %}
-              <form method="post" action="{{ url_for('member.cancel_order', order_id=o.order_id) }}"
-                    onsubmit="return confirm('取消后原料会退回、积分会扣回，确定取消这张单吗？');">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-sm btn-outline-danger" type="submit">取消订单</button>
-              </form>
-            {% endif %}
-          </td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
+          </div>
+        </div>
+
+        {% if o.status_hint %}
+          <div class="pickup-ticket-hint">
+            <i class="bi bi-cup-hot" aria-hidden="true"></i>
+            <span>{{ o.status_hint }}</span>
+          </div>
+        {% endif %}
+
+        <div class="pickup-ticket-footer">
+          <span class="text-muted">单号 <code>{{ o.order_no }}</code></span>
+          {% if o.status == 'PENDING' %}
+            <form method="post" action="{{ url_for('member.cancel_order', order_id=o.order_id) }}"
+                  onsubmit="return confirm('取消后原料会退回、积分会扣回，确定取消这张单吗？');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-danger" type="submit">取消订单</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+  {% endfor %}
   </div>
 {% else %}
   <div class="alert alert-info">

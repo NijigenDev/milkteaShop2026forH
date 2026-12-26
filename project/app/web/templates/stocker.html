@@ -1,17 +1,14 @@
 {% extends "base.html" %}
 {% block title %}库管员工作台{% endblock %}
 {% block content %}
-<h4 class="mb-3">库管员工作台</h4>
+<h4 class="mb-2">库管员工作台</h4>
 <p class="text-muted small">
-  每一次数量变化都会落一条 <code>tbl_stock_ledger</code> —— 库里 <code>qty_on_hand</code>
-  必须等于流水之和（<code>regression.sql</code> TC-12 逐原料核对）。
-  收货按采购单走 <code>PURCHASE_IN</code>，报损走 <code>LOSS + MANUAL</code>；
-  <strong>盘点差异（<code>STOCKTAKE</code>）是 D5 明确延后的事，这里没有假入口。</strong>
+  统一处理采购收货、低库存预警、原料报损与售罄状态维护，所有库存变动自动记入台账。
 </p>
 
 {% if drift %}
 <div class="alert alert-danger">
-  <strong>台账不平！</strong>以下原料的 <code>qty_on_hand</code> 与流水合计不一致：
+  <strong>台账不平！</strong>以下原料的当前库存与流水合计不一致：
   {% for d in drift %}{{ d[1] }}（{{ d[2]|fmtqty }} vs {{ d[3]|fmtqty }}）{% endfor %}
 </div>
 {% endif %}

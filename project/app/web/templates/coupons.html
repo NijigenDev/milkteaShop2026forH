@@ -12,18 +12,22 @@
   <div class="row row-cols-1 row-cols-md-2 g-3 mb-4">
   {% for c in wallet.available %}
     <div class="col">
-      <div class="card coupon-card">
-        <div class="card-body d-flex align-items-start gap-3">
+      <div class="coupon-card h-100">
+        <div class="coupon-stub">
           <div class="coupon-face">
+            <span class="coupon-currency">¥</span>
             <span class="coupon-amount">{{ '%.0f'|format(c.discount_amount) }}</span>
             <span class="coupon-unit">元</span>
           </div>
-          <div class="flex-grow-1">
+          <span class="coupon-threshold">
+            {% if c.min_order_amount and c.min_order_amount > 0 %}满 {{ '%.0f'|format(c.min_order_amount) }} 可用{% else %}无门槛{% endif %}
+          </span>
+        </div>
+        <div class="coupon-divider" aria-hidden="true"></div>
+        <div class="coupon-body">
+          <div class="coupon-info">
             <div class="coupon-name">{{ c.template_name }}</div>
-            <div class="coupon-meta">
-              {% if c.min_order_amount and c.min_order_amount > 0 %}满 {{ '%.0f'|format(c.min_order_amount) }} 元可用{% else %}无门槛{% endif %}
-              · 有效期至 {{ c.valid_to.strftime('%Y-%m-%d') }}
-            </div>
+            <div class="coupon-meta">有效期至 {{ c.valid_to.strftime('%Y-%m-%d') }}</div>
             <div class="coupon-code"><code>{{ c.coupon_code }}</code></div>
           </div>
           <div class="coupon-action">
