@@ -158,7 +158,9 @@ def test_core_component_selectors_are_deduplicated():
         ".menu-group",
         ".tabular-nums",
     ):
-        count = sum(1 for sel, _ in blocks if sel == selector)
+        count = sum(
+            1 for sel, _ in blocks if selector in [part.strip() for part in sel.split(",")]
+        )
         assert count == 1, f"Expected 1 rule for {selector}, found {count}"
 
 
