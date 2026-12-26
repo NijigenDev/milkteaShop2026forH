@@ -98,7 +98,7 @@
             <th class="text-end">已收</th>
             <th class="text-end">待收</th>
             <th class="text-end">单价</th>
-            <th style="width:14rem">本次收货</th>
+            <th class="col-w-xl">本次收货</th>
           </tr>
         </thead>
         <tbody>
@@ -116,15 +116,14 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="detail_id" value="{{ l[0] }}">
                 <input type="hidden" name="tab" value="receive">
-                <input class="form-control form-control-sm text-end tabular-nums"
+                <input class="form-control form-control-sm text-end tabular-nums input-w-md"
                        type="number"
                        name="qty"
                        min="0.001"
                        max="{{ l[10]|fmtqty }}"
                        step="0.001"
                        required
-                       value="{{ l[10]|fmtqty }}"
-                       style="width:7rem">
+                       value="{{ l[10]|fmtqty }}">
                 <button class="btn btn-sm btn-outline-success" type="submit">收货</button>
               </form>
             </td>
@@ -174,7 +173,7 @@
         <table class="table align-middle stocker-po-table">
           <thead>
             <tr>
-              <th style="width:2.5rem">
+              <th class="col-w-check">
                 <input class="form-check-input"
                        id="select-all-low-stock"
                        type="checkbox"
@@ -184,9 +183,9 @@
               <th>原料</th>
               <th class="text-end">结存 / 补货点</th>
               <th>预警</th>
-              <th style="min-width:10.5rem">供应商</th>
-              <th class="text-end" style="width:8.5rem">建议采购量</th>
-              <th class="text-end" style="width:7.5rem">单价 (元)</th>
+              <th class="col-min-w-supplier">供应商</th>
+              <th class="text-end col-w-md">建议采购量</th>
+              <th class="text-end col-w-sm">单价 (元)</th>
             </tr>
           </thead>
           <tbody>
@@ -280,7 +279,7 @@
             <th class="text-end">目标水位</th>
             <th class="text-end">建议进货</th>
             <th>预警</th>
-            <th class="text-end" style="width:9rem">沽清状态</th>
+            <th class="text-end col-w-lg">沽清状态</th>
           </tr>
         </thead>
         <tbody>
@@ -337,7 +336,7 @@
             <th class="text-end">当前结存</th>
             <th class="text-end">补货点</th>
             <th>状态</th>
-            <th style="width:9rem">操作</th>
+            <th class="col-w-lg">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -465,7 +464,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="ingredient_id" value="{{ i[0] }}">
                 <input type="hidden" name="tab" value="inventory">
-                <input class="form-control form-control-sm text-end"
+                <input class="form-control form-control-sm text-end input-w-sm"
                        type="number"
                        name="qty"
                        min="0.001"
@@ -473,16 +472,14 @@
                        step="0.001"
                        required
                        {% if i[5] <= 0 %}disabled{% endif %}
-                       placeholder="数量"
-                       style="width:5.5rem">
-                <input class="form-control form-control-sm"
+                       placeholder="数量">
+                <input class="form-control form-control-sm input-w-lg"
                        type="text"
                        name="remark"
                        required
                        maxlength="100"
                        {% if i[5] <= 0 %}disabled{% endif %}
-                       placeholder="原因（必填）"
-                       style="width:8rem">
+                       placeholder="原因（必填）">
                 <button class="btn btn-sm btn-outline-danger"
                         type="submit"
                         {% if i[5] <= 0 %}disabled title="当前无结存，无法报损"{% endif %}>报损</button>

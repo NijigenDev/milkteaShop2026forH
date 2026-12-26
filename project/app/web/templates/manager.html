@@ -310,10 +310,10 @@
           <thead>
             <tr>
               <th>原料</th>
-              <th class="text-end" style="width:5.2rem">用量</th>
-              <th style="width:2.8rem">单位</th>
-              <th class="text-end" style="width:5.2rem">当前库存</th>
-              <th style="width:2.2rem"></th>
+              <th class="text-end col-w-qty">用量</th>
+              <th class="col-w-unit">单位</th>
+              <th class="text-end col-w-qty">当前库存</th>
+              <th class="col-w-icon"></th>
             </tr>
           </thead>
           <tbody id="drawer-ingredient-tbody"></tbody>
@@ -335,7 +335,7 @@
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div class="d-flex align-items-center gap-2 flex-grow-1">
               <label class="small text-muted mb-0 text-nowrap" for="sugar-ingredient-select">甜味原料</label>
-              <select class="form-select form-select-sm" id="sugar-ingredient-select" style="max-width:12rem"></select>
+              <select class="form-select form-select-sm select-w-sm" id="sugar-ingredient-select"></select>
             </div>
             <div class="d-flex align-items-center gap-1">
               <button class="btn btn-sm btn-outline-primary" id="btn-fill-standard-sugar" type="button">
