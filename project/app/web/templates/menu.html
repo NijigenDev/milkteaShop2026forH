@@ -13,9 +13,9 @@
   {% if my_coupons %}
   <div class="card mb-3" data-coupon-card>
     <div class="card-body d-flex flex-wrap align-items-center gap-2">
-      <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1" data-coupon-picker>
+      <div class="coupon-picker flex-grow-1" data-coupon-picker>
         <label class="form-label mb-0" for="coupon_id"><i class="bi bi-ticket-perforated me-1"></i>使用优惠券</label>
-        <select class="form-select form-select-sm" id="coupon_id" name="coupon_id" style="max-width:26rem">
+        <select class="form-select form-select-sm coupon-picker-select" id="coupon_id" name="coupon_id">
           <option value="">不使用</option>
           {% for c in my_coupons %}
           <option value="{{ c.coupon_id }}"

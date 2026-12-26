@@ -6,7 +6,7 @@
     <div class="card shadow-sm">
       <div class="card-body">
         <div class="text-muted small">当前积分</div>
-        <div class="display-6 fw-bold mt-1" style="color: var(--md-primary);">{{ member.points_balance }}</div>
+        <div class="display-6 fw-bold mt-1 text-brand-primary">{{ member.points_balance }}</div>
         <div class="text-muted small mt-2">会员码 {{ member.member_code }}</div>
         <div class="border-top mt-3 pt-3">
           <a class="btn btn-sm btn-outline-primary" href="{{ url_for('member.coupons') }}">

@@ -154,6 +154,83 @@ def test_core_component_selectors_are_deduplicated():
         ".badge",
         ".alert-info",
         ".list-group-item",
+        ".menu-section",
+        ".menu-group",
+        ".tabular-nums",
     ):
         count = sum(1 for sel, _ in blocks if sel == selector)
         assert count == 1, f"Expected 1 rule for {selector}, found {count}"
+
+
+def test_app_css_has_balanced_braces_and_no_orphaned_top_level_declarations():
+    cleaned = _strip_css_comments(APP_CSS_PATH.read_text(encoding="utf-8"))
+    depth = 0
+    top_level_buf: list[str] = []
+    in_string: str | None = None
+    escaped = False
+
+    for idx, ch in enumerate(cleaned):
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == in_string:
+                in_string = None
+            continue
+
+        if ch in ('"', "'"):
+            in_string = ch
+            continue
+
+        if ch == "{":
+            if depth == 0:
+                prelude = "".join(top_level_buf).strip()
+                assert ";" not in prelude, (
+                    f"Found orphaned top-level CSS declaration before '{{': {prelude!r}"
+                )
+                top_level_buf.clear()
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            assert depth >= 0, f"Unmatched closing brace '}}' at offset {idx}"
+        elif depth == 0:
+            top_level_buf.append(ch)
+
+    assert depth == 0, f"Unclosed '{{' in app.css (remaining depth: {depth})"
+    trailing = "".join(top_level_buf).strip()
+    assert not trailing, f"Found trailing orphaned top-level CSS text: {trailing!r}"
+
+
+def test_cart_sheet_footer_and_summary_rules_are_parsed():
+    blocks = _css_blocks(APP_CSS_PATH.read_text(encoding="utf-8"))
+    footer_bodies = [body for sel, body in blocks if sel == ".cart-sheet .offcanvas-footer"]
+    assert len(footer_bodies) == 1, (
+        f"Expected 1 .cart-sheet .offcanvas-footer rule, found {len(footer_bodies)}"
+    )
+    footer_body = footer_bodies[0]
+    assert re.search(r"flex-wrap\s*:\s*wrap\b", footer_body)
+    assert re.search(r"align-items\s*:\s*center\b", footer_body)
+    assert re.search(r"gap\s*:\s*\.5rem\s+\.75rem\b", footer_body)
+
+    summary_bodies = [body for sel, body in blocks if sel == ".cart-sheet-summary"]
+    assert len(summary_bodies) == 1, (
+        f"Expected 1 .cart-sheet-summary rule, found {len(summary_bodies)}"
+    )
+    assert re.search(r"display\s*:\s*inline-flex\b", summary_bodies[0])
+
+
+def test_app_css_contains_no_important_overrides():
+    cleaned = _strip_css_comments(APP_CSS_PATH.read_text(encoding="utf-8"))
+    matches = re.findall(r"!important", cleaned, flags=re.I)
+    assert not matches, f"app.css must not contain !important overrides (found {len(matches)})"
+
+
+def test_templates_contain_no_inline_style_attributes():
+    offenders = []
+    for template in sorted(TEMPLATES_DIR.rglob("*.html")):
+        text = template.read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if re.search(r"\bstyle\s*=", line, flags=re.I):
+                offenders.append(f"{template.relative_to(APP_DIR)}:{lineno}: {line.strip()}")
+    assert not offenders, "Templates must not use inline style attributes:\n" + "\n".join(offenders)
