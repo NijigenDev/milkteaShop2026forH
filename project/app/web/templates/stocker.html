@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}库管员工作台{% endblock %}
 {% block content %}
-<h4 class="mb-3">库管员工作台</h4>
+<h1 class="page-title mb-3">库管员工作台</h1>
 <p class="text-muted small">
   每一次数量变化都会落一条 <code>tbl_stock_ledger</code> —— 库里 <code>qty_on_hand</code>
   必须等于流水之和（<code>regression.sql</code> TC-12 逐原料核对）。
@@ -85,7 +85,7 @@
        role="tabpanel"
        aria-labelledby="tab-receive"
        tabindex="0">
-    <h6 class="mt-2">待收货采购明细（{{ open_lines|length }} 条）</h6>
+    <h2 class="section-title mt-2">待收货采购明细（{{ open_lines|length }} 条）</h2>
     {% if open_lines %}
     <div class="table-responsive">
       <table class="table align-middle">
@@ -158,7 +158,7 @@
     <form id="poFromAlertsForm" method="post" action="{{ url_for('manager.create_purchase_orders_from_alerts') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="stocker-po-header mt-2 mb-3">
-        <h6 class="mt-0 mb-0">低于补货点的原料（{{ low_stock_alerts|length }} 条）</h6>
+        <h2 class="section-title mt-0 mb-0">低于补货点的原料（{{ low_stock_alerts|length }} 条）</h2>
         <div class="d-flex flex-wrap align-items-center gap-2">
           <span class="text-muted small">按供应商自动分组生成采购单</span>
           <button class="btn btn-primary btn-sm"
@@ -267,7 +267,7 @@
       </div>
     </form>
     {% else %}
-    <h6 class="mt-2">低于补货点的原料（{{ low_stock_alerts|length }} 条）</h6>
+    <h2 class="section-title mt-2">低于补货点的原料（{{ low_stock_alerts|length }} 条）</h2>
     {% if low_stock_alerts %}
     <div class="table-responsive">
       <table class="table align-middle">
@@ -326,7 +326,7 @@
     {% endif %}
     {% endif %}
 
-    <h6 class="mt-4">人工沽清的原料（{{ manual_sold_out|length }} 条）</h6>
+    <h2 class="section-title mt-4">人工沽清的原料（{{ manual_sold_out|length }} 条）</h2>
     {% if manual_sold_out %}
     <div class="table-responsive">
       <table class="table align-middle">
@@ -345,8 +345,8 @@
           <tr>
             <td>{{ a[2] }} <span class="text-muted small">{{ a[1] }}</span></td>
             <td>{{ a[3] }}</td>
-            <td class="text-end">{{ a[5]|fmtqty }}</td>
-            <td class="text-end">{{ a[6]|fmtqty }}</td>
+            <td class="text-end tabular-nums">{{ a[5]|fmtqty }}</td>
+            <td class="text-end tabular-nums">{{ a[6]|fmtqty }}</td>
             <td><span class="badge bg-secondary">{{ a[9] }}</span></td>
             <td>
               <form class="d-inline" method="post" action="{{ url_for('stocker.toggle_sold_out') }}">
@@ -425,14 +425,14 @@
               data-low-stock="{{ '1' if i[5] <= i[6] else '0' }}"
               data-sold-out="{{ '1' if i[9] else '0' }}"
               data-inactive="{{ '1' if not i[10] else '0' }}">
-            <td>{{ loop.index }}</td>
+            <td class="tabular-nums">{{ loop.index }}</td>
             <td><code>{{ i[1] }}</code></td>
             <td>{{ i[2] }}</td>
             <td>{{ i[3] }}</td>
             <td class="text-muted small">{{ i[4] }}</td>
-            <td class="text-end">{{ i[5]|fmtqty }}</td>
-            <td class="text-end">{{ i[6]|fmtqty }}</td>
-            <td class="text-end">{{ i[8]|fmtprice }}</td>
+            <td class="text-end tabular-nums">{{ i[5]|fmtqty }}</td>
+            <td class="text-end tabular-nums">{{ i[6]|fmtqty }}</td>
+            <td class="text-end tabular-nums">{{ i[8]|fmtprice }}</td>
             <td>
               {% if i[9] %}<span class="badge bg-secondary">手工沽清</span>{% elif i[10] %}<span class="badge bg-success">在售中</span>{% endif %}
               {% if not i[10] %}<span class="badge bg-dark">停用</span>{% endif %}
@@ -465,7 +465,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="ingredient_id" value="{{ i[0] }}">
                 <input type="hidden" name="tab" value="inventory">
-                <input class="form-control form-control-sm text-end"
+                <input class="form-control form-control-sm text-end tabular-nums"
                        type="number"
                        name="qty"
                        min="0.001"
@@ -620,7 +620,7 @@
     <div class="modal-content drink-modal">
       <div class="modal-header">
         <div>
-          <h5 class="modal-title" id="lossConfirmTitle">确认登记报损</h5>
+          <h3 class="modal-title" id="lossConfirmTitle">确认登记报损</h3>
           <p class="modal-sub">确认后将扣减原料结存并写入 <code>LOSS</code> 库存流水。</p>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
@@ -630,11 +630,11 @@
           <dt class="col-4 text-muted">原料</dt>
           <dd class="col-8 fw-medium" data-confirm-ingredient></dd>
           <dt class="col-4 text-muted">当前结存</dt>
-          <dd class="col-8" data-confirm-before></dd>
+          <dd class="col-8 tabular-nums" data-confirm-before></dd>
           <dt class="col-4 text-muted">本次报损</dt>
-          <dd class="col-8 text-danger fw-medium" data-confirm-qty></dd>
+          <dd class="col-8 text-danger fw-medium tabular-nums" data-confirm-qty></dd>
           <dt class="col-4 text-muted">预计结存</dt>
-          <dd class="col-8 fw-medium" data-confirm-after></dd>
+          <dd class="col-8 fw-medium tabular-nums" data-confirm-after></dd>
           <dt class="col-4 text-muted">报损原因</dt>
           <dd class="col-8" data-confirm-remark></dd>
         </dl>

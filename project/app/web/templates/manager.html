@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}店长工作台{% endblock %}
 {% block content %}
-<h4 class="mb-3">店长工作台</h4>
+<h1 class="page-title mb-3">店长工作台</h1>
 <p class="text-muted small">
   日报与区间汇总分别调 <code>dbo.usp_daily_report</code> 与 <code>dbo.usp_sales_report</code>，
   商品排行来自 <code>dbo.fn_sales_summary</code>（第 10 周任务⑥：统计在库内、页面只调用）；
@@ -9,11 +9,12 @@
   历史订单仍指向这个商品，硬删会让明细失去引用。
 </p>
 
+<h2 class="visually-hidden">经营趋势概览</h2>
 <div class="row g-3 mt-1">
   <div class="col-lg-7">
     <div class="card chart-card">
       <div class="card-body">
-        <h6 class="card-title mb-1">近 7 天趋势</h6>
+        <h3 class="subsection-title mb-1">近 7 天趋势</h3>
         <p class="chart-sub">柱＝实收（元，左轴）　线＝订单数（右轴）· 只列有订单的营业日，<strong>断档处断开不连线</strong>（浅色标签为无记录区间）</p>
         <div class="chart-holder"><canvas id="trendChart"></canvas></div>
       </div>
@@ -22,7 +23,7 @@
   <div class="col-lg-5">
     <div class="card chart-card">
       <div class="card-body">
-        <h6 class="card-title mb-1">销量 Top 10</h6>
+        <h3 class="subsection-title mb-1">销量 Top 10</h3>
         <p class="chart-sub">杯数降序（有效口径 <code>pay_status = 'SUCCESS' AND order_status <> 'CANCELLED'</code>）</p>
         <div class="chart-holder"><canvas id="topChart"></canvas></div>
       </div>
@@ -31,39 +32,39 @@
 </div>
 
 {% if summary %}
-<h6 class="mt-4">区间汇总（最近 {{ summary[0] }} ~ {{ summary[1] }}）</h6>
+<h2 class="section-title mt-4">区间汇总（最近 {{ summary[0] }} ~ {{ summary[1] }}）</h2>
 <div class="row g-3">
   <div class="col-6 col-lg-3">
     <div class="card"><div class="card-body stat-card">
       <div class="stat-label">订单数</div>
-      <div class="stat-value">{{ summary[2] }}</div>
+      <div class="stat-value tabular-nums">{{ summary[2] }}</div>
       <div class="stat-hint">含取消单（看接单流量）</div>
     </div></div>
   </div>
   <div class="col-6 col-lg-3">
     <div class="card"><div class="card-body stat-card">
       <div class="stat-label">销售数量</div>
-      <div class="stat-value">{{ '%.0f'|format(summary[3]) }}<span class="stat-unit">杯</span></div>
+      <div class="stat-value tabular-nums">{{ '%.0f'|format(summary[3]) }}<span class="stat-unit">杯</span></div>
       <div class="stat-hint">已付款且未取消</div>
     </div></div>
   </div>
   <div class="col-6 col-lg-3">
     <div class="card"><div class="card-body stat-card">
       <div class="stat-label">销售金额</div>
-      <div class="stat-value">{{ '%.2f'|format(summary[4]) }}<span class="stat-unit">元</span></div>
+      <div class="stat-value tabular-nums">{{ '%.2f'|format(summary[4]) }}<span class="stat-unit">元</span></div>
       <div class="stat-hint">D 口径实收合计</div>
     </div></div>
   </div>
   <div class="col-6 col-lg-3">
     <div class="card"><div class="card-body stat-card">
       <div class="stat-label">客单价</div>
-      <div class="stat-value">{{ '%.2f'|format(summary[6]) }}<span class="stat-unit">元</span></div>
+      <div class="stat-value tabular-nums">{{ '%.2f'|format(summary[6]) }}<span class="stat-unit">元</span></div>
       <div class="stat-hint">销售金额 / 订单数</div>
     </div></div>
   </div>
 </div>
 
-<h6 class="mt-4">最近 7 天经营日报</h6>
+<h2 class="section-title mt-4">最近 7 天经营日报</h2>
 {% endif %}
 <div class="table-responsive">
   <table class="table">
@@ -78,22 +79,22 @@
     <tbody>
     {% for r in daily %}
       <tr>
-        <td>{{ r[0] }}</td>
-        <td class="text-end">{{ r[1] }}</td>
-        <td class="text-end">{{ r[2] }}</td>
-        <td class="text-end">{{ r[3] }}</td>
-        <td class="text-end">{{ r[4] }}</td>
-        <td class="text-end">{{ '%.2f'|format(r[5]) }}</td>
-        <td class="text-end">{{ '%.2f'|format(r[6]) }}</td>
-        <td class="text-end">{{ '%.2f'|format(r[7]) }}</td>
-        <td class="text-end">{{ r[8] }}</td>
+        <td class="tabular-nums">{{ r[0] }}</td>
+        <td class="text-end tabular-nums">{{ r[1] }}</td>
+        <td class="text-end tabular-nums">{{ r[2] }}</td>
+        <td class="text-end tabular-nums">{{ r[3] }}</td>
+        <td class="text-end tabular-nums">{{ r[4] }}</td>
+        <td class="text-end tabular-nums">{{ '%.2f'|format(r[5]) }}</td>
+        <td class="text-end tabular-nums">{{ '%.2f'|format(r[6]) }}</td>
+        <td class="text-end tabular-nums">{{ '%.2f'|format(r[7]) }}</td>
+        <td class="text-end tabular-nums">{{ r[8] }}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
 </div>
 
-<h6 class="mt-4">商品销量 Top 10（有效口径：<code>pay_status = 'SUCCESS'</code>）</h6>
+<h2 class="section-title mt-4">商品销量 Top 10（有效口径：<code>pay_status = 'SUCCESS'</code>）</h2>
 <div class="table-responsive">
   <table class="table">
     <thead>
@@ -102,10 +103,10 @@
     <tbody>
     {% for t in top_products %}
       <tr>
-        <td>{{ t[0] }}</td>
+        <td class="tabular-nums">{{ t[0] }}</td>
         <td>{{ t[1] }}</td>
-        <td class="text-end">{{ t[2] }}</td>
-        <td class="text-end">{{ '%.2f'|format(t[3]) }}</td>
+        <td class="text-end tabular-nums">{{ t[2] }}</td>
+        <td class="text-end tabular-nums">{{ '%.2f'|format(t[3]) }}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -117,7 +118,7 @@
          data-save-new-url="{{ url_for('manager.save_new_product') }}">
   <div class="manager-archive-header">
     <div class="manager-archive-title-group">
-      <h5 class="manager-archive-title">商品档案（{{ products|length }} 个）</h5>
+      <h2 class="section-title manager-archive-title">商品档案（{{ products|length }} 个）</h2>
       {% if missing_recipe_count > 0 %}
         <span class="manager-missing-pill has-missing" id="missing-recipe-count-badge">
           <i class="bi bi-exclamation-triangle"></i>
@@ -167,7 +168,7 @@
             data-product-id="{{ p[0] }}"
             data-search-text="{{ (p[1] ~ ' ' ~ p[2] ~ ' ' ~ p[3])|lower }}">
           <td class="tabular-nums"><code>{{ p[1] }}</code></td>
-          <td class="{{ 'fw-semibold' if is_missing else 'fw-medium' }}">{{ p[2] }}</td>
+          <td class="{{ 'fw-bold' if is_missing else 'fw-medium' }}">{{ p[2] }}</td>
           <td class="text-muted">{{ p[3] }}</td>
           <td class="text-end tabular-nums">¥{{ '%.2f'|format(p[4]) }}</td>
           <td>
@@ -234,7 +235,7 @@
   <header class="manager-drawer-header">
     <div class="manager-drawer-title-wrap">
       <i class="bi bi-list-check manager-drawer-title-icon" aria-hidden="true"></i>
-      <h2 class="manager-drawer-title" id="drawer-title">新建商品与配方</h2>
+      <h2 class="section-title manager-drawer-title" id="drawer-title">新建商品与配方</h2>
     </div>
     <button class="manager-drawer-close" id="btn-close-drawer" type="button" aria-label="关闭抽屉">
       <i class="bi bi-x-lg"></i>
@@ -245,7 +246,7 @@
     <!-- Section 1: 基础信息 -->
     <section>
       <div class="drawer-section-head">
-        <h3 class="drawer-section-title">基础信息</h3>
+        <h3 class="subsection-title drawer-section-title">基础信息</h3>
       </div>
       <div class="drawer-basic-grid">
         <div class="drawer-field-box">
@@ -286,7 +287,7 @@
     <!-- Section 2: 可售杯型与配方 -->
     <section>
       <div class="drawer-section-head">
-        <h3 class="drawer-section-title">可售杯型与配方</h3>
+        <h3 class="subsection-title drawer-section-title">可售杯型与配方</h3>
         <div class="scale-helper" id="scale-helper-wrap">
           <span>按</span>
           <input class="scale-factor-input tabular-nums" id="scale-factor-input"

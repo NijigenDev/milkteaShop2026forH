@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 {% block title %}制作工作台{% endblock %}
 {% block content %}
-<h4 class="mb-1">制作工作台</h4>
+<h1 class="page-title mb-1">制作工作台</h1>
 <p class="text-muted small">
   当前岗位 <strong>{{ staff.role }}</strong>（{{ staff.employee_name }} · {{ staff.employee_code }}）。
   本页所有查询都以该岗位对应的数据库账户执行，越权会直接得到 229。
 </p>
 
-<h6 class="mt-4">
+<h2 class="section-title mt-4">
   待处理订单
   {% if queue %}<span class="section-count">（{{ queue|length }} 单）</span>{% endif %}
-</h6>
+</h2>
 {% if not queue %}
   <div class="alert alert-info">当前没有待处理订单。</div>
 {% else %}
@@ -75,10 +75,10 @@
   </div>
 {% endif %}
 
-<h6 class="mt-4">
+<h2 class="section-title mt-4">
   需要关注
   {% if cards.attention %}<span class="section-count">（{{ cards.attention|length }} 个饮品）</span>{% endif %}
-</h6>
+</h2>
 {% if cards.attention %}
   <div class="table-responsive">
     <table class="table align-middle">
@@ -98,7 +98,7 @@
           </td>
           {% for cup in cards.cup_names %}
             {% set cell = p.cells.get(cup) %}
-            <td class="text-end">
+            <td class="text-end tabular-nums">
               {% if cell %}
                 {% if cell.ingredient_out %}
                   <span class="badge bg-secondary">原料沽清</span>
@@ -146,7 +146,7 @@
           </td>
           {% for cup in cards.cup_names %}
             {% set cell = p.cells.get(cup) %}
-            <td class="text-end">
+            <td class="text-end tabular-nums">
               {% if cell %}
                 {% if cell.ingredient_out %}
                   <span class="badge bg-secondary">原料沽清</span>

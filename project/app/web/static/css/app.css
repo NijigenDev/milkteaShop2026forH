@@ -57,31 +57,58 @@
   --md-e1: 0 1px 2px rgba(16, 34, 28, .16), 0 1px 3px 1px rgba(16, 34, 28, .08);
   --md-e2: 0 1px 2px rgba(16, 34, 28, .16), 0 2px 6px 2px rgba(16, 34, 28, .10);
   --md-e3: 0 4px 8px 3px rgba(16, 34, 28, .10), 0 1px 3px rgba(16, 34, 28, .18);
+
+  /* 排版字阶、行高与字重 Token（严格对应本地已加载的 Roboto 400 / 500 / 700） */
+  --type-page-title-size: 1.5rem;
+  --type-page-title-lh: 1.3;
+  --type-section-title-size: 1.0625rem;
+  --type-section-title-lh: 1.4;
+  --type-subsection-title-size: .9375rem;
+  --type-subsection-title-lh: 1.4;
+  --type-label-size: .8125rem;
+  --type-label-lh: 1.4;
+
+  --type-weight-regular: 400;
+  --type-weight-medium: 500;
+  --type-weight-bold: 700;
 }
 
 body {
-  font-family: 'Roboto', 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+  font-family: 'Roboto', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
   background-color: var(--md-surface-dim);
   color: var(--md-on-surface);
   letter-spacing: .1px;
 }
 
-/* ---------- 页面标题与主容器 ---------- */
-h4 {
-  font-size: 1.5rem;
-  font-weight: 500;
+/* ---------- 页面标题、三级标准区块标题与等宽数字工具类 ---------- */
+.page-title {
+  font-size: var(--type-page-title-size);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-page-title-lh);
   letter-spacing: -.01em;
   color: var(--md-on-surface);
 }
 
-h6:not(.card-title) {
-  margin-top: 2rem;
-  margin-bottom: .75rem;
-  font-size: .8125rem;
-  font-weight: 500;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--md-on-surface-variant);
+.section-title {
+  margin: 0 0 .75rem;
+  font-size: var(--type-section-title-size);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-section-title-lh);
+  letter-spacing: 0;
+  color: var(--md-on-surface);
+}
+
+.subsection-title {
+  font-size: var(--type-subsection-title-size);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-subsection-title-lh);
+  letter-spacing: 0;
+  color: var(--md-on-surface);
+}
+
+.tabular-nums,
+.crm-tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 main.container {
@@ -172,10 +199,9 @@ main.container {
 }
 
 .card-title {
-  font-size: .8125rem;
-  font-weight: 500;
-  letter-spacing: .06em;
-  text-transform: uppercase;
+  font-size: var(--type-label-size);
+  font-weight: var(--type-weight-medium);
+  line-height: var(--type-label-lh);
   color: var(--md-on-surface-variant);
 }
 
@@ -682,15 +708,6 @@ hr {
 }
 
 /* ===== 菜单卡片（点击后弹出二级菜单对话框） ===== */
-.menu-section {
-  margin: 2rem 0 .75rem;
-  font-size: .8125rem;
-  font-weight: 500;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--md-on-surface-variant);
-}
-
 /* 卡片本身是 <button>：整块可点，点开对应的对话框 */
 .drink-card {
   display: flex;
@@ -754,8 +771,9 @@ hr {
 
 .drink-price {
   font-size: .9375rem;
-  font-weight: 500;
+  font-weight: var(--type-weight-medium);
   color: var(--md-primary);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -814,8 +832,9 @@ hr {
 .drink-subtotal {
   margin-right: auto;
   font-size: .875rem;
-  font-weight: 500;
+  font-weight: var(--type-weight-medium);
   color: var(--md-primary-dark);
+  font-variant-numeric: tabular-nums;
 }
 
 .modal-backdrop.show { opacity: .42; }
@@ -893,8 +912,9 @@ hr {
 /* ===== 我的订单页：进行中主表格 + 折叠的历史订单 ===== */
 .pickup-no {
   font-size: 1.0625rem;
-  font-weight: 500;
+  font-weight: var(--type-weight-medium);
   color: var(--md-primary-dark);
+  font-variant-numeric: tabular-nums;
 }
 
 .order-status-cell {
@@ -937,8 +957,9 @@ hr {
 
 .fold-count {
   font-size: .8125rem;
-  font-weight: 400;
+  font-weight: var(--type-weight-regular);
   color: var(--md-on-surface-variant);
+  font-variant-numeric: tabular-nums;
 }
 
 .fold-chevron {
@@ -977,8 +998,9 @@ hr {
 
 .section-count {
   font-size: .8125rem;
-  font-weight: 400;
+  font-weight: var(--type-weight-regular);
   color: var(--md-on-surface-variant);
+  font-variant-numeric: tabular-nums;
 }
 
 
@@ -1033,15 +1055,21 @@ body.has-cart-bar {
   background-color: var(--md-primary-container);
   color: var(--md-on-primary-container);
   font-size: .8125rem;
-  font-weight: 500;
+  font-weight: var(--type-weight-medium);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .cart-bar-total {
   font-size: 1.0625rem;
-  font-weight: 500;
+  font-weight: var(--type-weight-medium);
   color: var(--md-primary-dark);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.cart-bar-subtotal {
+  font-variant-numeric: tabular-nums;
 }
 
 .cart-bar-hint {
@@ -1138,8 +1166,9 @@ body.has-cart-bar {
   min-width: 4.5rem;
   text-align: right;
   font-size: .9375rem;
-  font-weight: 500;
+  font-weight: var(--type-weight-medium);
   color: var(--md-primary-dark);
+  font-variant-numeric: tabular-nums;
 }
 
 .is-soldout {
@@ -1236,18 +1265,18 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 /* ===== 我的券 ===== */
 .coupon-card { border-left: 4px solid var(--md-primary); }
 .coupon-face { flex: 0 0 auto; width: 3.75rem; text-align: center; color: var(--md-primary-dark); line-height: 1; }
-.coupon-amount { font-size: 1.75rem; font-weight: 600; }
+.coupon-amount { font-size: 1.75rem; font-weight: var(--type-weight-bold); font-variant-numeric: tabular-nums; }
 .coupon-unit { font-size: .75rem; margin-left: .1rem; }
-.coupon-name { font-weight: 500; }
+.coupon-name { font-weight: var(--type-weight-medium); }
 .coupon-meta { font-size: .8125rem; color: var(--md-on-surface-variant); margin-top: .15rem; }
 .coupon-code { margin-top: .35rem; font-size: .75rem; }
-.price-was { margin-left: .35rem; font-size: .75rem; color: var(--md-on-surface-variant); text-decoration: line-through; }
+.price-was { margin-left: .35rem; font-size: .75rem; color: var(--md-on-surface-variant); text-decoration: line-through; font-variant-numeric: tabular-nums; }
 
 /* 店长台区间汇总的四格卡（第 10 周整合） */
 .stat-card { display: flex; flex-direction: column; gap: .15rem; }
-.stat-label { font-size: .8125rem; color: var(--md-on-surface-variant); }
-.stat-value { font-size: 1.75rem; font-weight: 600; color: var(--md-primary-dark); line-height: 1.15; }
-.stat-unit { font-size: .875rem; font-weight: 400; margin-left: .15rem; color: var(--md-on-surface-variant); }
+.stat-label { font-size: var(--type-label-size); color: var(--md-on-surface-variant); }
+.stat-value { font-size: 1.75rem; font-weight: var(--type-weight-bold); color: var(--md-primary-dark); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.stat-unit { font-size: .875rem; font-weight: var(--type-weight-regular); margin-left: .15rem; color: var(--md-on-surface-variant); }
 .stat-hint { font-size: .75rem; color: var(--md-on-surface-variant); }
 
 /* --- PR #6: 菜单搜索栏 / 吸顶分类 Tab / 空态 --- */
@@ -1348,17 +1377,8 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
   margin-bottom: 1.5rem;
 }
 
-.menu-group {
-  scroll-margin-top: 5.5rem;
-  margin-bottom: 1.5rem;
-}
-
 .menu-section {
   margin: .5rem 0 .75rem;
-  font-size: .875rem;
-  font-weight: 600;
-  letter-spacing: .04em;
-  color: var(--md-on-surface);
 }
 
 .menu-search-empty {
@@ -1396,8 +1416,9 @@ flex-wrap: wrap;
   min-width: 1.5rem;
   text-align: center;
   font-size: .875rem;
-  font-weight: 500;
+  font-weight: var(--type-weight-medium);
   color: var(--md-on-surface);
+  font-variant-numeric: tabular-nums;
 }
 
 /* --- PR #13: 抽屉内优惠券选择器与价格明细 --- */
@@ -1512,7 +1533,7 @@ flex-wrap: wrap;
   padding-top: .4rem;
   border-top: 1px solid var(--md-outline-variant);
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: var(--type-weight-bold);
   color: var(--md-on-surface);
 }
 
@@ -1590,7 +1611,7 @@ flex-wrap: wrap;
   padding: .2rem .6rem;
   border-radius: 999px;
   font-size: .75rem;
-  font-weight: 600;
+  font-weight: var(--type-weight-medium);
   line-height: 1.3;
   white-space: nowrap;
 }
@@ -1642,7 +1663,7 @@ flex-wrap: wrap;
   align-items: baseline;
   gap: .35rem;
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: var(--type-weight-medium);
   line-height: 1.35;
   color: var(--md-on-surface);
 }
@@ -1665,7 +1686,7 @@ flex-wrap: wrap;
   background-color: var(--md-surface-dim);
   color: var(--md-primary-dark);
   font-size: .75rem;
-  font-weight: 600;
+  font-weight: var(--type-weight-medium);
   line-height: 1.4;
 }
 
@@ -1684,7 +1705,7 @@ flex-wrap: wrap;
 
 .kds-ticket-footer .btn {
   padding: .45rem 1rem;
-  font-weight: 600;
+  font-weight: var(--type-weight-medium);
   white-space: nowrap;
 }
 
@@ -1735,7 +1756,8 @@ flex-wrap: wrap;
   background-color: var(--md-surface-variant);
   color: var(--md-on-surface-variant);
   font-size: .75rem;
-  font-weight: 500;
+  font-weight: var(--type-weight-medium);
+  font-variant-numeric: tabular-nums;
 }
 
 .stocker-tabs .nav-link.active .tab-count {
@@ -1810,6 +1832,7 @@ flex-wrap: wrap;
 .filter-pill-count {
   font-size: .75rem;
   opacity: .85;
+  font-variant-numeric: tabular-nums;
 }
 
 .stocker-confirm-dl dt,
@@ -1843,17 +1866,6 @@ flex-wrap: wrap;
 
 .crm-panel .card-body {
   padding: 1.15rem 1.25rem;
-}
-
-.crm-section-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--md-on-surface);
-  letter-spacing: 0;
-}
-
-.crm-tabular {
-  font-variant-numeric: tabular-nums;
 }
 
 .crm-filter-bar {
@@ -1939,10 +1951,6 @@ flex-wrap: wrap;
 }
 
 /* ===== 低库存一键建单与可折叠库存流水面板 ===== */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
 .stocker-po-header {
   display: flex;
   flex-wrap: wrap;
@@ -1985,7 +1993,7 @@ flex-wrap: wrap;
 }
 
 .stocker-ledger-title {
-  font-weight: 600;
+  font-weight: var(--type-weight-medium);
 }
 
 .stocker-collapse-chevron {
@@ -2031,8 +2039,6 @@ flex-wrap: wrap;
 }
 
 /* ===== 店长工作台：商品档案卡片与一体化商品/配方侧滑抽屉 ===== */
-.tabular-nums { font-variant-numeric: tabular-nums; }
-
 .manager-archive-card {
   background-color: var(--md-surface);
   border: 1px solid var(--md-outline-variant);
@@ -2061,9 +2067,6 @@ flex-wrap: wrap;
 
 .manager-archive-title {
   margin: 0;
-  font-size: 1.15rem;
-  font-weight: 600;
-  color: var(--md-on-surface);
 }
 
 .manager-missing-pill,
@@ -2181,7 +2184,7 @@ flex-wrap: wrap;
 }
 .manager-drawer-title-wrap { display: flex; align-items: center; gap: .5rem; }
 .manager-drawer-title-icon { color: var(--md-primary); font-size: 1.2rem; }
-.manager-drawer-title { margin: 0; font-size: 1.0625rem; font-weight: 600; color: var(--md-on-surface); }
+.manager-drawer-title { margin: 0; }
 
 .manager-drawer-close {
   width: 34px;
@@ -2222,7 +2225,7 @@ flex-wrap: wrap;
   gap: .5rem;
   margin-bottom: .65rem;
 }
-.drawer-section-title { margin: 0; font-size: .9375rem; font-weight: 600; color: var(--md-on-surface); }
+.drawer-section-title { margin: 0; }
 
 .drawer-basic-grid {
   display: grid;
@@ -2268,7 +2271,8 @@ flex-wrap: wrap;
   padding: 0 .3rem;
   text-align: center;
   font-size: .78rem;
-  font-weight: 600;
+  font-weight: var(--type-weight-medium);
+  font-variant-numeric: tabular-nums;
   color: var(--md-primary);
   background-color: var(--md-surface-variant);
   border: 1px solid var(--md-outline);
@@ -2338,7 +2342,7 @@ flex-wrap: wrap;
 .cup-seg-btn.is-active {
   background-color: var(--md-surface);
   color: var(--md-primary);
-  font-weight: 600;
+  font-weight: var(--type-weight-medium);
   box-shadow: var(--md-e1);
 }
 .cup-seg-count { display: inline-block; margin-left: .25rem; font-size: .75rem; opacity: .8; }
