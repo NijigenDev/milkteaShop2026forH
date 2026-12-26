@@ -10,6 +10,7 @@
    - product_id 隐藏域的文档顺序 = 列表下标序，所以对话框按卡片同序输出；
    - 加料序号用全局计数器跨分类累加，不能各分类从 0 重来。 #}
 
+{% from "_empty_state.html" import empty_state %}
 {% set ns = namespace(i=0) %}
 
 {% if cards.groups or cards.sold_out %}
@@ -32,6 +33,12 @@
     {% endif %}
   </nav>
 </div>
+{% else %}
+  {{ empty_state(
+    icon='bi-cup-straw',
+    title='今日菜单暂未上架饮品',
+    subtitle='门店正在准备今日原料与配方，请稍后再来看看。'
+  ) }}
 {% endif %}
 
 {% for g in cards.groups %}
@@ -85,7 +92,14 @@
 {% endif %}
 
 <div class="menu-search-empty" data-menu-empty hidden>
-  没有找到匹配的饮品，试试其他关键词或清空搜索。
+  {{ empty_state(
+    icon='bi-search',
+    title='没有找到匹配的饮品',
+    subtitle='试试其他关键词，或清空搜索查看全部饮品。',
+    action_label='清空搜索',
+    action_attrs='data-menu-search-clear',
+    variant='compact'
+  ) }}
 </div>
 
 {# ---------- 二级菜单：每款饮品一个对话框 ---------- #}

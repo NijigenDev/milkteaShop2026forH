@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_empty_state.html" import empty_state %}
 {% block title %}制作工作台{% endblock %}
 {% block content %}
 <h1 class="page-title mb-1">制作工作台</h1>
@@ -12,7 +13,11 @@
   {% if queue %}<span class="section-count">（{{ queue|length }} 单）</span>{% endif %}
 </h2>
 {% if not queue %}
-  <div class="alert alert-info">当前没有待处理订单。</div>
+  {{ empty_state(
+    icon='bi-cup-hot',
+    title='当前没有待处理订单。',
+    subtitle='新的顾客或收银台订单进入制作队列后会立即显示在这里。'
+  ) }}
 {% else %}
   <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3 kds-grid">
     {% for o in queue %}
@@ -117,7 +122,12 @@
     </table>
   </div>
 {% else %}
-  <div class="alert alert-info">全部饮品的原料都够，没有需要特别提醒的。</div>
+  {{ empty_state(
+    icon='bi-check-circle',
+    title='全部饮品的原料都够',
+    subtitle='目前没有低库存或原料沽清饮品需要特别提醒。',
+    variant='compact'
+  ) }}
 {% endif %}
 
 <details class="fold-block">
@@ -159,6 +169,17 @@
             </td>
           {% endfor %}
           <td><span class="badge bg-{{ p.status_tone }}">{{ p.status_label }}</span></td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="{{ cards.cup_names|length + 2 }}">
+            {{ empty_state(
+              icon='bi-cup-straw',
+              title='暂无其他饮品可做量记录',
+              subtitle='所有可售饮品均已在上方「需要关注」中列出，或当前暂无在售商品。',
+              variant='compact'
+            ) }}
+          </td>
         </tr>
       {% endfor %}
       </tbody>

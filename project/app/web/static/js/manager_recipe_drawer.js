@@ -27,6 +27,7 @@
 
   var els = {
     search: document.getElementById("product-archive-search"),
+    archiveSearchEmpty: document.getElementById("product-archive-search-empty"),
     btnOpenNew: document.getElementById("btn-open-new-product"),
     btnClose: document.getElementById("btn-close-drawer"),
     title: document.getElementById("drawer-title"),
@@ -76,6 +77,7 @@
     sugarOpen: false,
     loading: false,
     saving: false,
+    savingTarget: null,
     openRequestSeq: 0,
     fetchController: null
   };
@@ -145,10 +147,32 @@
     els.errorBanner.classList.add("d-none");
   }
 
+  function setButtonSaveState(btn, defaultLabel, isSavingThis) {
+    if (!btn) return;
+    btn.textContent = "";
+    if (isSavingThis) {
+      btn.classList.add("is-loading");
+      btn.setAttribute("aria-busy", "true");
+      var spinner = document.createElement("span");
+      spinner.className = "btn-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      var span = document.createElement("span");
+      span.textContent = "保存中...";
+      btn.appendChild(spinner);
+      btn.appendChild(span);
+    } else {
+      btn.classList.remove("is-loading");
+      btn.removeAttribute("aria-busy");
+      btn.textContent = defaultLabel;
+    }
+  }
+
   function syncActionButtons() {
     var disabled = state.saving || state.loading || !state.saveUrl;
     els.btnSaveDraft.disabled = disabled;
     els.btnSavePublish.disabled = disabled;
+    setButtonSaveState(els.btnSaveDraft, "存为下架草稿", state.saving && state.savingTarget === "OFF_SALE");
+    setButtonSaveState(els.btnSavePublish, "保存并上架", state.saving && state.savingTarget === "ON_SALE");
   }
 
   function cancelPendingFetch() {
@@ -514,13 +538,44 @@
     return sel;
   }
 
+  function appendSkeletonRows(count) {
+    var srRow = document.createElement("tr");
+    srRow.className = "visually-hidden";
+    var srTd = document.createElement("td");
+    srTd.colSpan = 5;
+    srTd.setAttribute("role", "status");
+    srTd.setAttribute("aria-live", "polite");
+    srTd.textContent = "正在加载商品与配方...";
+    srRow.appendChild(srTd);
+    els.tbody.appendChild(srRow);
+
+    var widths = ["82%", "70%", "60%", "75%", "60%"];
+    for (var i = 0; i < count; i++) {
+      var tr = document.createElement("tr");
+      tr.className = "skeleton-row";
+      tr.setAttribute("aria-hidden", "true");
+      widths.forEach(function (w, colIdx) {
+        var td = document.createElement("td");
+        if (colIdx === 1 || colIdx === 3) td.className = "text-end";
+        var bar = document.createElement("span");
+        bar.className = "skeleton-bar";
+        bar.style.width = w;
+        td.appendChild(bar);
+        tr.appendChild(td);
+      });
+      els.tbody.appendChild(tr);
+    }
+  }
+
   function renderIngredientsTable() {
     els.tbody.textContent = "";
     if (state.loading) {
-      appendMessageRow("正在加载商品与配方...");
+      els.tbody.setAttribute("aria-busy", "true");
+      appendSkeletonRows(3);
       els.btnAddIng.disabled = true;
       return;
     }
+    els.tbody.setAttribute("aria-busy", "false");
     if (!state.activeCupId) {
       appendMessageRow("请先勾选杯型");
       els.btnAddIng.disabled = true;
@@ -939,6 +994,7 @@
     };
 
     state.saving = true;
+    state.savingTarget = targetStatus;
     syncActionButtons();
 
     fetch(state.saveUrl, {
@@ -967,21 +1023,46 @@
       })
       .finally(function () {
         state.saving = false;
+        state.savingTarget = null;
         syncActionButtons();
       });
   }
 
   populateSugarIngredientSelect(defaultSweetenerId());
 
-  if (els.search) {
-    els.search.addEventListener("input", function () {
-      var q = els.search.value.trim().toLowerCase();
-      document.querySelectorAll("tr[data-product-row]").forEach(function (tr) {
-        var text = tr.getAttribute("data-search-text") || "";
-        tr.style.display = !q || text.indexOf(q) >= 0 ? "" : "none";
-      });
+  function applyArchiveSearch() {
+    if (!els.search) return;
+    var q = els.search.value.trim().toLowerCase();
+    var rows = document.querySelectorAll("tr[data-product-row]");
+    var visibleCount = 0;
+    rows.forEach(function (tr) {
+      var text = tr.getAttribute("data-search-text") || "";
+      var match = !q || text.indexOf(q) >= 0;
+      tr.style.display = match ? "" : "none";
+      if (match) visibleCount += 1;
     });
+    if (els.archiveSearchEmpty) {
+      els.archiveSearchEmpty.hidden = !(q && rows.length > 0 && visibleCount === 0);
+    }
   }
+
+  if (els.search) {
+    els.search.addEventListener("input", applyArchiveSearch);
+    els.search.addEventListener("search", applyArchiveSearch);
+  }
+
+  document.querySelectorAll("[data-archive-search-clear]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (!els.search) return;
+      els.search.value = "";
+      applyArchiveSearch();
+      els.search.focus();
+    });
+  });
+
+  document.querySelectorAll("[data-open-new-product]").forEach(function (btn) {
+    btn.addEventListener("click", openCreateDrawer);
+  });
 
   els.btnOpenNew.addEventListener("click", openCreateDrawer);
   els.btnClose.addEventListener("click", closeDrawer);

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_empty_state.html" import empty_state %}
 {% block title %}店长工作台{% endblock %}
 {% block content %}
 <h1 class="page-title mb-3">店长工作台</h1>
@@ -10,13 +11,25 @@
 </p>
 
 <h2 class="visually-hidden">经营趋势概览</h2>
+{% set has_trend = charts and charts.trend and charts.trend.labels %}
+{% set has_top = charts and charts.top and charts.top.labels %}
 <div class="row g-3 mt-1">
   <div class="col-lg-7">
     <div class="card chart-card">
       <div class="card-body">
         <h3 class="subsection-title mb-1">近 7 天趋势</h3>
         <p class="chart-sub">柱＝实收（元，左轴）　线＝订单数（右轴）· 只列有订单的营业日，<strong>断档处断开不连线</strong>（浅色标签为无记录区间）</p>
-        <div class="chart-holder"><canvas id="trendChart"></canvas></div>
+        <div class="chart-holder">
+          <canvas id="trendChart"{% if not has_trend %} hidden{% endif %}></canvas>
+          <div class="chart-empty-layer" data-chart-empty="trend"{% if has_trend %} hidden{% endif %}>
+            {{ empty_state(
+              icon='bi-graph-up',
+              title='近 7 天暂无经营数据',
+              subtitle='产生有效付款订单后将自动绘制营收与订单趋势。',
+              variant='chart'
+            ) }}
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -25,7 +38,17 @@
       <div class="card-body">
         <h3 class="subsection-title mb-1">销量 Top 10</h3>
         <p class="chart-sub">杯数降序（有效口径 <code>pay_status = 'SUCCESS' AND order_status <> 'CANCELLED'</code>）</p>
-        <div class="chart-holder"><canvas id="topChart"></canvas></div>
+        <div class="chart-holder">
+          <canvas id="topChart"{% if not has_top %} hidden{% endif %}></canvas>
+          <div class="chart-empty-layer" data-chart-empty="top"{% if has_top %} hidden{% endif %}>
+            {{ empty_state(
+              icon='bi-bar-chart',
+              title='暂无商品销量排行',
+              subtitle='暂无有效付款订单，无法生成销量 Top 10。',
+              variant='chart'
+            ) }}
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -89,6 +112,17 @@
         <td class="text-end tabular-nums">{{ '%.2f'|format(r[7]) }}</td>
         <td class="text-end tabular-nums">{{ r[8] }}</td>
       </tr>
+    {% else %}
+      <tr>
+        <td colspan="9">
+          {{ empty_state(
+            icon='bi-clipboard-data',
+            title='最近 7 天暂无经营日报',
+            subtitle='当前统计区间内没有营业订单记录。',
+            variant='compact'
+          ) }}
+        </td>
+      </tr>
     {% endfor %}
     </tbody>
   </table>
@@ -107,6 +141,17 @@
         <td>{{ t[1] }}</td>
         <td class="text-end tabular-nums">{{ t[2] }}</td>
         <td class="text-end tabular-nums">{{ '%.2f'|format(t[3]) }}</td>
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="4">
+          {{ empty_state(
+            icon='bi-award',
+            title='暂无商品销量数据',
+            subtitle='产生有效付款订单后将自动统计商品销量排行。',
+            variant='compact'
+          ) }}
+        </td>
       </tr>
     {% endfor %}
     </tbody>
@@ -222,7 +267,32 @@
             </div>
           </td>
         </tr>
+      {% else %}
+        <tr>
+          <td colspan="7">
+            {{ empty_state(
+              icon='bi-cup-straw',
+              title='暂无商品档案',
+              subtitle='点击下方按钮创建第一款饮品并配置配方。',
+              action_label='新建商品与配方',
+              action_attrs='data-open-new-product',
+              variant='compact'
+            ) }}
+          </td>
+        </tr>
       {% endfor %}
+        <tr id="product-archive-search-empty" hidden>
+          <td colspan="7">
+            {{ empty_state(
+              icon='bi-search',
+              title='没有找到匹配的商品',
+              subtitle='请尝试其他编码、名称或分类关键词。',
+              action_label='清空搜索',
+              action_attrs='data-archive-search-clear',
+              variant='compact'
+            ) }}
+          </td>
+        </tr>
       </tbody>
     </table>
   </div>

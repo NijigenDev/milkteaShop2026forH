@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_empty_state.html" import empty_state %}
 {% block title %}我的券{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap align-items-baseline justify-content-between mb-3">
@@ -36,10 +37,13 @@
   </div>
   <p class="small text-muted">点击「去下单使用」将自动带券进入菜单，在购物车中可切换优惠券并实时预览预计实付；最终实付由服务端重算。</p>
 {% else %}
-  <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2">
-    <span>现在没有可用的券。优惠券由门店活动不定期发放，敬请关注。</span>
-    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('member.menu') }}">返回菜单点单</a>
-  </div>
+  {{ empty_state(
+    icon='bi-ticket-perforated',
+    title='现在没有可用的券',
+    subtitle='优惠券由门店活动不定期发放，敬请关注。',
+    action_label='返回菜单点单',
+    action_href=url_for('member.menu')
+  ) }}
 {% endif %}
 
 {% if wallet.used or wallet.expired %}

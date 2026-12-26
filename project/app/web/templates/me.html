@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_empty_state.html" import empty_state %}
 {% block title %}我的积分{% endblock %}
 {% block content %}
 <h1 class="page-title mb-3">我的积分</h1>
@@ -37,7 +38,18 @@
                 <td class="text-end text-muted small tabular-nums">{{ p.change_time|dtminute }}</td>
               </tr>
             {% else %}
-              <tr><td colspan="3" class="text-muted">暂无流水</td></tr>
+              <tr>
+                <td colspan="3">
+                  {{ empty_state(
+                    icon='bi-coin',
+                    title='暂无积分流水',
+                    subtitle='完成下单消费后将自动累计积分。',
+                    action_label='去菜单点单',
+                    action_href=url_for('member.menu'),
+                    variant='compact'
+                  ) }}
+                </td>
+              </tr>
             {% endfor %}
             </tbody>
           </table>
@@ -58,7 +70,16 @@
       <span class="tabular-nums">{{ '%.2f'|format(o.amount_paid) }} 元 · {{ states.get(o.status, o.status) }}</span>
     </li>
   {% else %}
-    <li class="list-group-item text-muted">暂无订单</li>
+    <li class="list-group-item">
+      {{ empty_state(
+        icon='bi-receipt',
+        title='暂无订单记录',
+        subtitle='还没有下过单，先去今日菜单挑一杯喜欢的饮品吧。',
+        action_label='去菜单点单',
+        action_href=url_for('member.menu'),
+        variant='compact'
+      ) }}
+    </li>
   {% endfor %}
 </ul>
 {% endblock %}

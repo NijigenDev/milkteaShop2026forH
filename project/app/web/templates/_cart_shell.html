@@ -2,6 +2,7 @@
    必须放在 <form> 内 —— 栏上的「提交订单」是 type="submit"，提交的就是当前表单。
    无 JS 时整条栏保持 hidden，页面底部那个 `data-page-submit` 按钮照常可用。 #}
 
+{% from "_empty_state.html" import empty_state %}
 <div data-cart-hidden-inputs hidden></div>
 
 <div class="cart-bar" data-cart-bar hidden>
@@ -30,7 +31,16 @@
   </div>
   <div class="offcanvas-body">
     <div class="alert alert-warning cart-feedback" data-cart-feedback hidden role="status" aria-live="polite"></div>
-    <div class="cart-empty" data-cart-empty>还没有选择饮品。点一下菜单里的卡片开始。</div>
+    <div class="cart-empty" data-cart-empty>
+      {{ empty_state(
+        icon='bi-bag',
+        title='购物车还是空的',
+        subtitle='还没有选择饮品，点一下菜单里的卡片开始定制吧。',
+        action_label='去选饮品',
+        action_attrs='data-bs-dismiss="offcanvas"',
+        variant='compact'
+      ) }}
+    </div>
     <div class="cart-list" data-cart-list></div>
 
     <div class="cart-coupon-section" data-cart-coupon-section hidden>
