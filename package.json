@@ -5,6 +5,7 @@
     "lint:js": "eslint --max-warnings=0 project/app/web/static/js"
   },
   "devDependencies": {
+    "@eslint/js": "^9.0.0",
     "eslint": "^9.0.0",
     "globals": "^15.0.0"
   }
