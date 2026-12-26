@@ -158,6 +158,8 @@
   --z-cart-bar: 1030;
   --z-drawer-backdrop: 1050;
   --z-drawer: 1055;
+  --z-confirm-backdrop: 1070;
+  --z-confirm-modal: 1075;
 
   /* Bootstrap 5.3 全局语义变量映射 */
   --bs-box-shadow-sm: var(--md-e1);
@@ -1166,6 +1168,53 @@ hr {
   font-weight: var(--type-weight-bold);
   color: var(--brand-amber);
   font-variant-numeric: tabular-nums;
+}
+
+/* ----- 全局主题化确认弹窗（确保位于抽屉之上） ----- */
+#globalConfirmModal {
+  z-index: var(--z-confirm-modal);
+}
+
+body.has-global-confirm-modal > .modal-backdrop:last-of-type {
+  z-index: var(--z-confirm-backdrop);
+}
+
+.confirm-modal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+}
+
+.confirm-modal-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1.05rem;
+}
+
+.confirm-modal-icon--danger {
+  background-color: var(--md-error-container);
+  color: var(--md-error);
+}
+
+.confirm-modal-icon--warning {
+  background-color: var(--md-warning-container);
+  color: var(--md-warning);
+}
+
+.confirm-modal-icon--primary {
+  background-color: var(--md-primary-container);
+  color: var(--md-primary);
+}
+
+.confirm-modal-message {
+  font-size: .9375rem;
+  line-height: 1.6;
+  color: var(--md-on-surface);
 }
 
 .drink-subtotal-label {
@@ -3686,6 +3735,47 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.35s var(--ease-standard) infinite;
+}
+
+.cup-seg-skeleton {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .42rem .75rem;
+  border-radius: 999px;
+  background-color: var(--md-surface);
+}
+
+.cup-seg-skeleton .skeleton-bar {
+  width: 68%;
+  height: .8rem;
+}
+
+.cup-tabs-hint {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding: .35rem .5rem;
+  font-size: .8125rem;
+  color: var(--md-on-surface-variant);
+}
+
+.cup-tabs-hint i {
+  color: var(--md-primary);
+}
+
+.sugar-summary-skeleton {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.sugar-summary-skeleton .skeleton-bar {
+  width: 8.5rem;
+  height: .78rem;
 }
 
 /* ---------- 购物车数量微弹反馈 ---------- */

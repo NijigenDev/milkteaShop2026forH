@@ -46,9 +46,12 @@
           <span class="text-muted tabular-nums">单号 <code>{{ o.order_no }}</code></span>
           {% if o.status == 'PENDING' %}
             <form method="post" action="{{ url_for('member.cancel_order', order_id=o.order_id) }}"
-                  onsubmit="return confirm('取消后原料会退回、积分会扣回，确定取消这张单吗？');">
+                  data-confirm-title="确认取消订单"
+                  data-confirm-message="取消后原料会退回、积分会扣回，确定取消这张单吗？"
+                  data-confirm-ok="确认取消"
+                  data-confirm-tone="danger">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button class="btn btn-sm btn-outline-danger" type="submit">取消订单</button>
+              <button class="btn btn-sm btn-outline-danger" type="submit" data-loading-text="取消中...">取消订单</button>
             </form>
           {% endif %}
         </div>

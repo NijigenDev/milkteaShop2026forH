@@ -975,31 +975,13 @@
 
   function setOrderSubmitLoading(loading) {
     allOrderSubmitBtns.forEach(function (btn) {
-      if (loading) {
-        if (btn.dataset.menuLoading !== "1") {
-          btn.dataset.menuOrigHtml = btn.innerHTML;
-          btn.dataset.menuLoading = "1";
+      if (typeof window.setButtonLoading === "function") {
+        window.setButtonLoading(btn, loading, "提交中...");
+        if (!loading) {
+          btn.disabled = false;
         }
-        btn.disabled = true;
-        btn.classList.add("is-loading");
-        btn.setAttribute("aria-busy", "true");
-        btn.textContent = "";
-        var spinner = document.createElement("span");
-        spinner.className = "btn-spinner";
-        spinner.setAttribute("aria-hidden", "true");
-        var label = document.createElement("span");
-        label.textContent = "提交中...";
-        btn.appendChild(spinner);
-        btn.appendChild(label);
       } else {
-        if (btn.dataset.menuLoading === "1") {
-          btn.innerHTML = btn.dataset.menuOrigHtml || "";
-          delete btn.dataset.menuOrigHtml;
-          delete btn.dataset.menuLoading;
-        }
-        btn.classList.remove("is-loading");
-        btn.removeAttribute("aria-busy");
-        btn.disabled = false;
+        btn.disabled = !!loading;
       }
     });
   }

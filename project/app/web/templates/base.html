@@ -75,7 +75,35 @@
   {% block content %}{% endblock %}
 </main>
 
+<div class="modal fade confirm-modal" id="globalConfirmModal" tabindex="-1"
+     aria-labelledby="globalConfirmTitle" aria-describedby="globalConfirmMessage" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content drink-modal">
+      <div class="modal-header">
+        <div class="confirm-modal-head">
+          <span class="confirm-modal-icon confirm-modal-icon--primary" id="globalConfirmIconWrap" aria-hidden="true">
+            <i class="bi bi-question-circle-fill" id="globalConfirmIcon"></i>
+          </span>
+          <div>
+            <h3 class="modal-title" id="globalConfirmTitle">请确认操作</h3>
+            <p class="modal-sub" id="globalConfirmSub" hidden></p>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-0 confirm-modal-message" id="globalConfirmMessage"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="globalConfirmCancelBtn" data-bs-dismiss="modal">取消</button>
+        <button type="button" class="btn btn-primary btn-sm" id="globalConfirmOkBtn">确认</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/ui_feedback.js') }}"></script>
 <script src="{{ url_for('static', filename='js/form_guard.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>

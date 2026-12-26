@@ -106,24 +106,17 @@
       }
       poFromAlertsForm.dataset.submitting = "1";
       if (generatePoBtn) {
-        generatePoBtn.disabled = true;
-        generatePoBtn.classList.add("is-loading");
-        generatePoBtn.setAttribute("aria-busy", "true");
-        generatePoBtn.textContent = "";
-        var poSpinner = document.createElement("span");
-        poSpinner.className = "btn-spinner";
-        poSpinner.setAttribute("aria-hidden", "true");
-        var poLabel = document.createElement("span");
-        poLabel.textContent = "正在生成采购单...";
-        generatePoBtn.appendChild(poSpinner);
-        generatePoBtn.appendChild(poLabel);
+        if (typeof window.setButtonLoading === "function") {
+          window.setButtonLoading(generatePoBtn, true, "正在生成采购单...");
+        } else {
+          generatePoBtn.disabled = true;
+        }
       }
     });
     window.addEventListener("pageshow", function () {
       delete poFromAlertsForm.dataset.submitting;
-      if (generatePoBtn) {
-        generatePoBtn.classList.remove("is-loading");
-        generatePoBtn.removeAttribute("aria-busy");
+      if (generatePoBtn && typeof window.setButtonLoading === "function") {
+        window.setButtonLoading(generatePoBtn, false);
       }
       updateSelectedPoCount();
     });
@@ -326,7 +319,6 @@
     });
   }
 
-  var confirmOrigHtml = confirmBtn ? confirmBtn.innerHTML : "确认报损";
   var modalDismissBtns = modalEl
     ? Array.prototype.slice.call(modalEl.querySelectorAll('[data-bs-dismiss="modal"]'))
     : [];
@@ -335,10 +327,10 @@
     if (lossForm) delete lossForm.dataset.submitting;
     if (confirmBtn) {
       delete confirmBtn.dataset.submitting;
+      if (typeof window.setButtonLoading === "function") {
+        window.setButtonLoading(confirmBtn, false);
+      }
       confirmBtn.disabled = false;
-      confirmBtn.classList.remove("is-loading");
-      confirmBtn.removeAttribute("aria-busy");
-      confirmBtn.innerHTML = confirmOrigHtml;
     }
     modalDismissBtns.forEach(function (btn) {
       btn.disabled = false;
@@ -366,17 +358,11 @@
       lossForm.dataset.submitting = "1";
       if (confirmBtn) {
         confirmBtn.dataset.submitting = "1";
-        confirmBtn.disabled = true;
-        confirmBtn.classList.add("is-loading");
-        confirmBtn.setAttribute("aria-busy", "true");
-        confirmBtn.textContent = "";
-        var spinner = document.createElement("span");
-        spinner.className = "btn-spinner";
-        spinner.setAttribute("aria-hidden", "true");
-        var label = document.createElement("span");
-        label.textContent = "提交中...";
-        confirmBtn.appendChild(spinner);
-        confirmBtn.appendChild(label);
+        if (typeof window.setButtonLoading === "function") {
+          window.setButtonLoading(confirmBtn, true, "提交中...");
+        } else {
+          confirmBtn.disabled = true;
+        }
       }
       modalDismissBtns.forEach(function (btn) {
         btn.disabled = true;
@@ -604,9 +590,20 @@
     }
     if (stSearchInput) {
       stSearchInput.addEventListener("input", applyStocktakeFilters);
+      stSearchInput.addEventListener("search", applyStocktakeFilters);
     }
     if (stDiffOnly) {
       stDiffOnly.addEventListener("change", applyStocktakeFilters);
+    }
+
+    var stResetBtn = stocktakeForm.querySelector("[data-stocktake-reset]");
+    if (stResetBtn) {
+      stResetBtn.addEventListener("click", function () {
+        if (stSearchInput) stSearchInput.value = "";
+        if (stDiffOnly) stDiffOnly.checked = false;
+        applyStocktakeFilters();
+        if (stSearchInput) stSearchInput.focus();
+      });
     }
 
     if (stClearBtn) {
@@ -798,14 +795,22 @@
       stConfirmBtn.addEventListener("click", function () {
         if (stocktakeForm.dataset.submitting === "1") return;
         stocktakeForm.dataset.submitting = "1";
-        stConfirmBtn.disabled = true;
-        stConfirmBtn.textContent = "正在提交盘点…";
+        if (typeof window.setButtonLoading === "function") {
+          window.setButtonLoading(stConfirmBtn, true, "正在提交盘点...");
+        } else {
+          stConfirmBtn.disabled = true;
+          stConfirmBtn.textContent = "正在提交盘点...";
+        }
         stocktakeForm.submit();
       });
       window.addEventListener("pageshow", function () {
         delete stocktakeForm.dataset.submitting;
-        stConfirmBtn.disabled = false;
-        stConfirmBtn.textContent = "确认提交盘点";
+        if (typeof window.setButtonLoading === "function") {
+          window.setButtonLoading(stConfirmBtn, false);
+        } else {
+          stConfirmBtn.disabled = false;
+          stConfirmBtn.textContent = "确认提交盘点";
+        }
       });
     }
 
