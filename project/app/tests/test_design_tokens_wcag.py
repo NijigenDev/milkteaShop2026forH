@@ -129,8 +129,6 @@ class DesignTokensAndWcagTest(unittest.TestCase):
             "--md-surface-dim",
             "--md-surface-variant",
             "--md-surface-variant-hover",
-            "--md-surface-selected",
-            "--md-surface-toolbar",
             "--md-inverse-surface",
             "--md-inverse-on-surface",
             "--md-outline",
@@ -231,13 +229,18 @@ class DesignTokensAndWcagTest(unittest.TestCase):
         for token in (
             "--md-primary",
             "--md-primary-rgb",
-            "--md-surface-variant",
+            "--md-outline-variant",
+            "--md-inverse-surface",
+            "--md-inverse-on-surface",
             "--md-on-surface",
             "--md-on-surface-variant",
             "--md-surface",
             "--md-chart-gap-tick",
         ):
             self.assertIn(token, self.manager_js, f"manager.js missing token read for {token}")
+
+        for font_name in ("Roboto", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei"):
+            self.assertIn(font_name, self.manager_js, f"manager.js missing font {font_name} in Chart.js font stack")
 
     def test_wcag_aa_contrast_pairs(self) -> None:
         # (label, fg_token, bg_token, min_ratio)
@@ -331,6 +334,76 @@ class DesignTokensAndWcagTest(unittest.TestCase):
         self.assertLess(contrast_ratio("#a8c2b7", "#fbfdfc"), 3.0)
         # Old failing inline code: #1a8a6f on #dfeee8 is ~3.57:1 (< 4.5:1)
         self.assertLess(contrast_ratio("#1a8a6f", "#dfeee8"), 4.5)
+
+    def test_select_arrow_right_padding_preserved(self) -> None:
+        def _right_padding_rem(body: str) -> float:
+            pr = re.search(r"padding-right\s*:\s*([0-9.]+)rem", body)
+            if pr:
+                return float(pr.group(1))
+            shorthand = re.search(r"(?<![a-z-])padding\s*:\s*([^;]+);", body)
+            if not shorthand:
+                return 0.0
+            parts = shorthand.group(1).strip().split()
+            right_val = parts[1] if len(parts) >= 2 else parts[0]
+            m = re.match(r"^([0-9.]+)rem$", right_val)
+            return float(m.group(1)) if m else 0.0
+
+        table_select = extract_rule_body(self.css_text, r"(?:^|\n)\.table\s+\.form-select")
+        self.assertTrue(table_select, "Missing dedicated .table .form-select rule")
+        self.assertGreaterEqual(
+            _right_padding_rem(table_select),
+            2.0,
+            f".table .form-select right padding must be >= 2rem, got: {table_select!r}",
+        )
+
+        recipe_select = extract_rule_body(self.css_text, r"(?:^|\n)\.recipe-ing-select")
+        self.assertTrue(recipe_select, "Missing .recipe-ing-select rule")
+        self.assertGreaterEqual(
+            _right_padding_rem(recipe_select),
+            2.0,
+            f".recipe-ing-select right padding must be >= 2rem, got: {recipe_select!r}",
+        )
+
+    def test_zero_hardcoded_px_border_radius_outside_root(self) -> None:
+        clean = strip_css_comments(self.css_text)
+        without_root = ROOT_BLOCK_RE.sub("", clean)
+        findings = re.findall(r"border-radius\s*:\s*[^;]*\b\d+(?:\.\d+)?px\b[^;]*;", without_root)
+        self.assertEqual(
+            findings,
+            [],
+            f"Found hardcoded pixel border-radius outside :root in app.css: {findings}",
+        )
+
+    def test_no_duplicate_selectors_or_conflicting_member_tier_progress(self) -> None:
+        clean = strip_css_comments(self.css_text)
+        depth = 0
+        buf = ""
+        top_selectors: list[str] = []
+        for ch in clean:
+            if ch == "{":
+                if depth == 0:
+                    sel = " ".join(buf.split())
+                    if sel and not sel.startswith("@"):
+                        top_selectors.append(sel)
+                    buf = ""
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    buf = ""
+            elif depth == 0:
+                buf += ch
+
+        for sel in (".coupon-action", ".stocktake-actual-input"):
+            self.assertEqual(
+                top_selectors.count(sel),
+                1,
+                f"Expected exactly 1 top-level rule for {sel}, found {top_selectors.count(sel)}",
+            )
+
+        self.assertNotIn(".member-tier-progress", top_selectors)
+        self.assertNotIn(".member-tier-progress-bar", top_selectors)
+        self.assertIn("progress.member-tier-progress", top_selectors)
 
 
 if __name__ == "__main__":

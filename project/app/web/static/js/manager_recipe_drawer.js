@@ -479,7 +479,7 @@
       var cnt = countValidRowsForCup(cup.spec_option_id);
       btn.appendChild(document.createTextNode(cup.spec_name + "配方"));
       var cntSpan = document.createElement("span");
-      cntSpan.className = "cup-seg-count";
+      cntSpan.className = "cup-seg-count tabular-nums";
       cntSpan.textContent = "(" + cnt + ")";
       btn.appendChild(cntSpan);
       btn.addEventListener("click", function () {

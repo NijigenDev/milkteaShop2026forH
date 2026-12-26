@@ -37,7 +37,7 @@
           </span>
         </div>
         <div class="member-tier-points tabular-nums">{{ member.points_balance }}</div>
-        <div class="text-muted small mt-1">会员码 {{ member.member_code }}</div>
+        <div class="text-muted small mt-1">会员码 <code class="tabular-nums">{{ member.member_code }}</code></div>
         <progress class="member-tier-progress mt-3 w-100" value="{{ tier_pct }}" max="100" aria-label="会员等级进度"></progress>
         <div class="member-tier-perk mt-2">{{ tier_perk }}</div>
         <div class="border-top mt-3 pt-3">
@@ -57,7 +57,7 @@
             积分流水明细暂不可用，不影响您当前积分余额的使用，请稍后再试或联系门店店员。
           </div>
         {% endif %}
-        <div class="table-responsive">
+        <div class="table-responsive table-flush">
           <table class="table mb-0">
             <thead><tr><th>类型</th><th class="text-end">变动</th><th class="text-end">时间</th></tr></thead>
             <tbody>
@@ -95,9 +95,12 @@
 </div>
 <ul class="list-group">
   {% for o in orders %}
-    <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+    <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
       <span class="tabular-nums"><code>{{ o.order_no }}</code> · 取餐号 {{ o.pickup_no }}</span>
-      <span class="tabular-nums">{{ '%.2f'|format(o.amount_paid) }} 元 · {{ states.get(o.status, o.status) }}</span>
+      <span class="d-inline-flex align-items-center gap-2 tabular-nums">
+        <span>¥{{ '%.2f'|format(o.amount_paid) }}</span>
+        <span class="badge bg-{{ o.status_tone }}">{{ o.status_label }}</span>
+      </span>
     </li>
   {% else %}
     <li class="list-group-item">

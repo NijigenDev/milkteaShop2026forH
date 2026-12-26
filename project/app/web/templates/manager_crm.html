@@ -231,7 +231,7 @@
   <div class="card-body">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
       <h2 class="section-title mb-0">优惠券模板管理</h2>
-      <span class="small text-muted">共 {{ templates|length }} 个模板 · 停用不会影响已发放的历史优惠券</span>
+      <span class="small text-muted tabular-nums">共 {{ templates|length }} 个模板 · 停用不会影响已发放的历史优惠券</span>
     </div>
 
     <div class="table-responsive table-flush crm-inner-table">
@@ -307,10 +307,10 @@
 {# ==================== 弹窗：新建优惠券模板 ==================== #}
 <div class="modal fade" id="newTemplateModal" tabindex="-1" aria-labelledby="newTemplateModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content drink-modal">
+    <div class="modal-content drink-modal staff-modal">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title subsection-title" id="newTemplateModalLabel">新建优惠券模板</h3>
+          <h3 class="modal-title" id="newTemplateModalLabel">新建优惠券模板</h3>
           <p class="modal-sub">新模板默认立即启用，保存后可在「定向批量发券」中直接选用。</p>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
@@ -374,8 +374,8 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">取消</button>
-          <button type="submit" class="btn btn-sm btn-primary">保存模板</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary">保存模板</button>
         </div>
       </form>
     </div>

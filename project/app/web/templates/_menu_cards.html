@@ -73,10 +73,10 @@
             <span class="drink-icon" aria-hidden="true"><i class="bi {{ cat_icon }}"></i></span>
             <span class="drink-main">
               <span class="drink-name">{{ p.product_name }}</span>
-              <span class="drink-meta">{{ g.category_name }}{% if live_cup_count %} · {{ live_cup_count }}种杯型可选{% endif %}</span>
+              <span class="drink-meta tabular-nums">{{ g.category_name }}{% if live_cup_count %} · {{ live_cup_count }}种杯型可选{% endif %}</span>
             </span>
             <span class="drink-right">
-              <span class="drink-picked" data-picked hidden></span>
+              <span class="drink-picked tabular-nums" data-picked hidden></span>
               <span class="drink-price tabular-nums">
                 ¥{{ '%.2f'|format(p.price_min) }}{% if p.price_max > p.price_min %}<span class="drink-price-unit">起</span>{% endif %}
               </span>
@@ -200,7 +200,7 @@
                       <input type="checkbox" name="topping_id_{{ i }}" value="{{ t.topping_id }}"
                              data-topping data-price="{{ t.extra_price }}" data-topping-name="{{ t.topping_name }}"
                              {% if t.sold_out %} disabled{% endif %}>
-                      <span>{{ t.topping_name }} +{{ '%.1f'|format(t.extra_price) }}{% if t.sold_out %}（售罄）{% endif %}</span>
+                      <span class="tabular-nums">{{ t.topping_name }} +{{ '%.1f'|format(t.extra_price) }}{% if t.sold_out %}（售罄）{% endif %}</span>
                     </label>
                   {% endfor %}
                 </div>
@@ -275,7 +275,7 @@
             <button type="button" class="qty-stepper-btn" data-config-qty-minus aria-label="减少数量">
               <i class="bi bi-dash" aria-hidden="true"></i>
             </button>
-            <span class="qty-stepper-value" data-config-qty-value aria-live="polite">1</span>
+            <span class="qty-stepper-value tabular-nums" data-config-qty-value aria-live="polite">1</span>
             <button type="button" class="qty-stepper-btn" data-config-qty-plus aria-label="增加数量">
               <i class="bi bi-plus" aria-hidden="true"></i>
             </button>
@@ -291,7 +291,7 @@
                   <input type="checkbox" value="{{ t.topping_id }}"
                          data-config-topping data-price="{{ t.extra_price }}" data-topping-name="{{ t.topping_name }}"
                          {% if t.sold_out %} disabled{% endif %}>
-                  <span>{{ t.topping_name }} +{{ '%.1f'|format(t.extra_price) }}{% if t.sold_out %}（售罄）{% endif %}</span>
+                  <span class="tabular-nums">{{ t.topping_name }} +{{ '%.1f'|format(t.extra_price) }}{% if t.sold_out %}（售罄）{% endif %}</span>
                 </label>
               {% endfor %}
             </div>

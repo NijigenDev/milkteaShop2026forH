@@ -30,19 +30,31 @@
   var primaryRgb = cssToken("--md-primary-rgb", "20, 107, 86");
   var C = {
     primary: cssToken("--md-primary", "currentColor"),
-    container: "rgba(" + primaryRgb + ", .20)",
-    hover: "rgba(" + primaryRgb + ", .32)",
+    container: "rgba(" + primaryRgb + ", .45)",
+    hover: "rgba(" + primaryRgb + ", .65)",
     amber: cssToken("--brand-amber", "currentColor"),
-    variant: cssToken("--md-surface-variant", "transparent"),
+    grid: cssToken("--md-outline-variant", "transparent"),
+    inverseSurface: cssToken("--md-inverse-surface", "currentColor"),
+    inverseOnSurface: cssToken("--md-inverse-on-surface", "currentColor"),
     ink: cssToken("--md-on-surface", "currentColor"),
     muted: cssToken("--md-on-surface-variant", "currentColor"),
     surface: cssToken("--md-surface", "transparent"),
     gapTick: cssToken("--md-chart-gap-tick", "currentColor")
   };
 
-  Chart.defaults.font.family = "Roboto, 'Microsoft YaHei', sans-serif";
+  Chart.defaults.font.family = "'Roboto', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', 'Segoe UI', sans-serif";
   Chart.defaults.font.size = 12;
   Chart.defaults.color = C.muted;
+
+  var tooltipBase = {
+    backgroundColor: C.inverseSurface,
+    titleColor: C.inverseOnSurface,
+    bodyColor: C.inverseOnSurface,
+    borderColor: C.grid,
+    borderWidth: 1,
+    padding: 10,
+    cornerRadius: 10
+  };
 
   var trend = document.getElementById("trendChart");
   if (trend && data.trend && Array.isArray(data.trend.labels) && data.trend.labels.length) {
@@ -86,17 +98,17 @@
         interaction: { mode: "index", intersect: false },
         plugins: {
           legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8 } },
-          tooltip: {
+          tooltip: Object.assign({}, tooltipBase, {
             filter: function (item) { // 占位标签（None）不弹提示
               return item.parsed.y !== null;
             }
-          }
+          })
         },
         scales: {
           y: {
             position: "left",
             beginAtZero: true,
-            grid: { color: C.variant },
+            grid: { color: C.grid },
             title: { display: true, text: "实收（元）" }
           },
           y1: {
@@ -141,16 +153,16 @@
         maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
-          tooltip: {
+          tooltip: Object.assign({}, tooltipBase, {
             callbacks: {
               afterLabel: function (item) {
                 return "销售额 ¥" + data.top.amount[item.dataIndex].toFixed(2);
               }
             }
-          }
+          })
         },
         scales: {
-          x: { beginAtZero: true, grid: { color: C.variant }, title: { display: true, text: "杯数" } },
+          x: { beginAtZero: true, grid: { color: C.grid }, title: { display: true, text: "杯数" } },
           y: { grid: { display: false } }
         }
       }

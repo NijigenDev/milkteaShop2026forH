@@ -101,7 +101,7 @@
        role="tabpanel"
        aria-labelledby="tab-receive"
        tabindex="0">
-    <h2 class="section-title mt-2">待收货采购明细（{{ open_lines|length }} 条）</h2>
+    <h2 class="section-title mt-2 tabular-nums">待收货采购明细（{{ open_lines|length }} 条）</h2>
     {% if open_lines %}
     <div class="table-responsive surface-card">
       <table class="table align-middle">
@@ -179,7 +179,7 @@
     <form id="poFromAlertsForm" method="post" action="{{ url_for('manager.create_purchase_orders_from_alerts') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="stocker-po-header mt-2 mb-3">
-        <h2 class="section-title mt-0 mb-0">低于补货点的原料（{{ low_stock_alerts|length }} 条）</h2>
+        <h2 class="section-title mt-0 mb-0 tabular-nums">低于补货点的原料（{{ low_stock_alerts|length }} 条）</h2>
         <div class="d-flex flex-wrap align-items-center gap-2">
           <span class="text-muted small">按供应商自动分组生成采购单</span>
           <button class="btn btn-primary btn-sm"
@@ -229,7 +229,7 @@
                 <span class="text-muted small">{{ a[1] }}</span>
                 {% if in_transit %}
                   <div class="mt-1">
-                    <span class="badge bg-info text-dark"
+                    <span class="badge bg-info text-dark tabular-nums"
                           title="已有在途采购单，默认不勾选以避免重复下单">
                       在途 {{ in_transit.purchase_nos|join('、') }}（待收 {{ in_transit.qty_remaining|fmtqty }} {{ a[3] }}）
                     </span>
@@ -288,7 +288,7 @@
       </div>
     </form>
     {% else %}
-    <h2 class="section-title mt-2">低于补货点的原料（{{ low_stock_alerts|length }} 条）</h2>
+    <h2 class="section-title mt-2 tabular-nums">低于补货点的原料（{{ low_stock_alerts|length }} 条）</h2>
     {% if low_stock_alerts %}
     <div class="table-responsive surface-card">
       <table class="table align-middle">
@@ -352,7 +352,7 @@
     {% endif %}
     {% endif %}
 
-    <h2 class="section-title mt-4">人工沽清的原料（{{ manual_sold_out|length }} 条）</h2>
+    <h2 class="section-title mt-4 tabular-nums">人工沽清的原料（{{ manual_sold_out|length }} 条）</h2>
     {% if manual_sold_out %}
     <div class="table-responsive surface-card">
       <table class="table align-middle">
@@ -429,8 +429,8 @@
           停用 <span class="filter-pill-count">{{ inactive_count.n }}</span>
         </button>
       </div>
-      <div class="stocker-result-count small text-muted ms-md-auto">
-        显示 <strong data-inventory-count>{{ ingredients|length }}</strong> / {{ ingredients|length }} 种原料
+      <div class="stocker-result-count small text-muted ms-md-auto tabular-nums">
+        显示 <strong class="tabular-nums" data-inventory-count>{{ ingredients|length }}</strong> / {{ ingredients|length }} 种原料
       </div>
     </div>
 
@@ -800,7 +800,7 @@
 {# 报损录入与确认弹窗（所有行共用） #}
 <div class="modal fade" id="lossConfirmModal" tabindex="-1" aria-labelledby="lossConfirmTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content drink-modal">
+    <div class="modal-content drink-modal staff-modal">
       <div class="modal-header">
         <div>
           <h3 class="modal-title" id="lossConfirmTitle">确认登记报损</h3>
@@ -862,8 +862,8 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">取消</button>
-          <button type="submit" class="btn btn-danger btn-sm" data-loss-confirm>确认报损</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-danger" data-loss-confirm>确认报损</button>
         </div>
       </form>
     </div>
@@ -873,10 +873,10 @@
 {# 实盘盘点批量确认弹窗 #}
 <div class="modal fade" id="stocktakeConfirmModal" tabindex="-1" aria-labelledby="stocktakeConfirmTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
-    <div class="modal-content drink-modal">
+    <div class="modal-content drink-modal staff-modal">
       <div class="modal-header">
         <div>
-          <h3 class="modal-title subsection-title" id="stocktakeConfirmTitle">复核并确认提交实盘盘点</h3>
+          <h3 class="modal-title" id="stocktakeConfirmTitle">复核并确认提交实盘盘点</h3>
           <p class="modal-sub">仅列出存在差异的原料；确认后将在同一事务内调用 <code>dbo.usp_stock_adjust</code> 原子更新结存并写流水。</p>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
@@ -901,8 +901,8 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">返回修改</button>
-        <button type="button" class="btn btn-primary btn-sm" data-stocktake-confirm>确认提交盘点</button>
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">返回修改</button>
+        <button type="button" class="btn btn-primary" data-stocktake-confirm>确认提交盘点</button>
       </div>
     </div>
   </div>

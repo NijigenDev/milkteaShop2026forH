@@ -163,9 +163,9 @@
          data-save-new-url="{{ url_for('manager.save_new_product') }}">
   <div class="manager-archive-header">
     <div class="manager-archive-title-group">
-      <h2 class="section-title manager-archive-title">商品档案（{{ products|length }} 个）</h2>
+      <h2 class="section-title manager-archive-title tabular-nums">商品档案（{{ products|length }} 个）</h2>
       {% if missing_recipe_count > 0 %}
-        <span class="manager-missing-pill has-missing" id="missing-recipe-count-badge">
+        <span class="manager-missing-pill has-missing tabular-nums" id="missing-recipe-count-badge">
           <i class="bi bi-exclamation-triangle"></i>
           {{ missing_recipe_count }} 项待补全配方
         </span>
