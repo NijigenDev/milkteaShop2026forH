@@ -162,7 +162,8 @@
   --menu-toolbar-height: 64px;
   --sticky-menu-offset: calc(var(--navbar-height) + var(--menu-toolbar-height) + 12px);
 
-  /* 深色按钮按下态 */
+  /* 深色按钮悬停/按下态 */
+  --md-on-surface-hover: #24362e;
   --md-on-surface-active: #0b1410;
 
   /* 动效 Token（克制在 150ms–280ms，贴合 MD3 标准曲线） */
@@ -450,9 +451,9 @@ main.container {
   --bs-btn-bg: var(--md-on-surface);
   --bs-btn-border-color: var(--md-on-surface);
   --bs-btn-hover-color: var(--md-on-primary);
-  --bs-btn-hover-bg: #24362e;
-  --bs-btn-hover-border-color: #24362e;
-  --bs-btn-focus-shadow-rgb: 20, 32, 27;
+  --bs-btn-hover-bg: var(--md-on-surface-hover);
+  --bs-btn-hover-border-color: var(--md-on-surface-hover);
+  --bs-btn-focus-shadow-rgb: var(--md-on-surface-rgb);
   --bs-btn-active-color: var(--md-on-primary);
   --bs-btn-active-bg: var(--md-on-surface-active);
   --bs-btn-active-border-color: var(--md-on-surface-active);
