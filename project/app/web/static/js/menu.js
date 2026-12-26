@@ -449,7 +449,7 @@
       product.cups.forEach(function (cup) {
         var btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "option-pill";
+        btn.className = "option-pill tabular-nums";
         btn.setAttribute("role", "radio");
         btn.setAttribute("aria-checked", "false");
         btn.setAttribute("data-config-cup-option", "");
@@ -735,15 +735,15 @@
     if (barCouponEl) {
       if (couponState.selected && couponState.ineligible) {
         barCouponEl.hidden = false;
-        barCouponEl.className = "cart-bar-coupon is-ineligible";
+        barCouponEl.className = "cart-bar-coupon is-ineligible tabular-nums";
         barCouponEl.textContent = "差 " + moneyCents(couponState.shortfallCents) + " 可用券";
       } else if (couponState.selected && cups > 0) {
         barCouponEl.hidden = false;
-        barCouponEl.className = "cart-bar-coupon is-applied";
+        barCouponEl.className = "cart-bar-coupon is-applied tabular-nums";
         barCouponEl.textContent = "券已省 " + moneyCents(couponState.discountCents);
       } else if (couponState.selected) {
         barCouponEl.hidden = false;
-        barCouponEl.className = "cart-bar-coupon is-applied";
+        barCouponEl.className = "cart-bar-coupon is-applied tabular-nums";
         barCouponEl.textContent = "已预选券";
       } else {
         barCouponEl.hidden = true;

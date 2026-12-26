@@ -36,10 +36,10 @@ def test_base_html_has_bootstrap_collapsible_navbar():
 def test_me_html_wraps_points_table_in_table_responsive():
     html = (TEMPLATES_DIR / "me.html").read_text(encoding="utf-8")
     assert re.search(
-        r'<div\s+class="table-responsive">\s*<table\s+class="table mb-0">',
+        r'<div\s+class="table-responsive\s+table-flush">\s*<table\s+class="table mb-0">',
         html,
         flags=re.S,
-    ), "Points ledger table in me.html must be wrapped in .table-responsive"
+    ), "Points ledger table in me.html must be wrapped in .table-responsive.table-flush"
 
 
 def test_manager_html_wraps_recipe_editor_table_for_horizontal_scroll():
