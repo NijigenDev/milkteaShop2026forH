@@ -1,0 +1,8 @@
+repos:
+  - repo: local
+    hooks:
+      - id: eslint
+        name: eslint (frontend JS)
+        entry: npx --no-install eslint --max-warnings=0
+        language: system
+        files: ^project/app/web/static/js/.*\.js$
