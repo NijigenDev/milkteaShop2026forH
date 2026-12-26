@@ -12,7 +12,7 @@
 
 {% if drift %}
 <div class="alert alert-danger">
-  <strong>台账不平！</strong>以下原料的 <code>qty_on_hand</code> 与流水合计不一致：
+  <strong>台账不平！</strong>以下原料的当前库存与流水合计不一致：
   {% for d in drift %}{{ d[1] }}（{{ d[2]|fmtqty }} vs {{ d[3]|fmtqty }}）{% endfor %}
 </div>
 {% endif %}

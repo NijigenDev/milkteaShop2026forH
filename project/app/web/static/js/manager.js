@@ -32,6 +32,7 @@
     primary: cssToken("--md-primary", "currentColor"),
     container: "rgba(" + primaryRgb + ", .20)",
     hover: "rgba(" + primaryRgb + ", .32)",
+    amber: cssToken("--brand-amber", "currentColor"),
     variant: cssToken("--md-surface-variant", "transparent"),
     ink: cssToken("--md-on-surface", "currentColor"),
     muted: cssToken("--md-on-surface-variant", "currentColor"),
@@ -65,13 +66,15 @@
             type: "line",
             label: "订单数",
             data: data.trend.orders,
-            borderColor: C.primary,
-            backgroundColor: C.primary,
-            borderWidth: 2,
+            borderColor: C.amber,
+            backgroundColor: C.amber,
+            borderWidth: 2.25,
             tension: 0.35,
             spanGaps: false, // 缺口处不连线（数据里那些 None）
-            pointRadius: 3,
+            pointRadius: 3.5,
+            pointHoverRadius: 5,
             pointBackgroundColor: C.surface,
+            pointBorderColor: C.amber,
             pointBorderWidth: 2,
             yAxisID: "y1"
           }

@@ -194,27 +194,36 @@
   var configTitle = configModal.querySelector("[data-config-title]");
   var configSub = configModal.querySelector("[data-config-sub]");
   var configFeedback = configModal.querySelector("[data-config-feedback]");
-  var configCup = configModal.querySelector("[data-config-cup]");
-  var configSugar = configModal.querySelector("[data-config-sugar]");
-  var configIce = configModal.querySelector("[data-config-ice]");
-  var configQty = configModal.querySelector("[data-config-qty]");
+  var configCupGroup = configModal.querySelector("[data-config-cup-group]");
+  var configSugarGroup = configModal.querySelector("[data-config-sugar-group]");
+  var configIceGroup = configModal.querySelector("[data-config-ice-group]");
+  var configQtyMinus = configModal.querySelector("[data-config-qty-minus]");
+  var configQtyValue = configModal.querySelector("[data-config-qty-value]");
+  var configQtyPlus = configModal.querySelector("[data-config-qty-plus]");
   var configSubtotal = configModal.querySelector("[data-config-subtotal]");
   var configSaveBtn = configModal.querySelector("[data-config-save]");
   var configToppings = Array.prototype.slice.call(configModal.querySelectorAll("[data-config-topping]"));
+
+  var configState = {
+    cupSpecId: 0,
+    sugarSpecId: 0,
+    iceSpecId: 0,
+    qty: 1
+  };
 
   var catalog = Object.create(null);
   var sugarNameById = Object.create(null);
   var iceNameById = Object.create(null);
   var toppingById = Object.create(null);
 
-  if (configSugar) {
-    Array.prototype.slice.call(configSugar.options).forEach(function (opt) {
-      sugarNameById[parseInt(opt.value, 10)] = opt.textContent.trim();
+  if (configSugarGroup) {
+    Array.prototype.slice.call(configSugarGroup.querySelectorAll("[data-config-sugar-option]")).forEach(function (btn) {
+      sugarNameById[parseInt(btn.getAttribute("data-value"), 10)] = btn.textContent.trim();
     });
   }
-  if (configIce) {
-    Array.prototype.slice.call(configIce.options).forEach(function (opt) {
-      iceNameById[parseInt(opt.value, 10)] = opt.textContent.trim();
+  if (configIceGroup) {
+    Array.prototype.slice.call(configIceGroup.querySelectorAll("[data-config-ice-option]")).forEach(function (btn) {
+      iceNameById[parseInt(btn.getAttribute("data-value"), 10)] = btn.textContent.trim();
     });
   }
   configToppings.forEach(function (box) {
@@ -363,12 +372,36 @@
     }
   }
 
+  function selectPillInGroup(groupEl, attrName, value) {
+    if (!groupEl) return 0;
+    var pills = Array.prototype.slice.call(groupEl.querySelectorAll("[" + attrName + "]"));
+    var target = value !== undefined && value !== null ? String(value) : "";
+    var matched = null;
+    pills.forEach(function (btn) {
+      var isMatch = !btn.disabled && btn.getAttribute("data-value") === target;
+      if (isMatch) matched = btn;
+    });
+    if (!matched) {
+      matched = pills.filter(function (btn) { return !btn.disabled; })[0] || pills[0] || null;
+    }
+    pills.forEach(function (btn) {
+      var active = btn === matched;
+      btn.classList.toggle("is-selected", active);
+      btn.setAttribute("aria-checked", active ? "true" : "false");
+    });
+    return matched ? parseInt(matched.getAttribute("data-value"), 10) : 0;
+  }
+
+  function setConfigQty(nextQty) {
+    var clamped = Math.max(1, Math.min(MAX_QTY_PER_LINE, parseInt(nextQty, 10) || 1));
+    configState.qty = clamped;
+    if (configQtyValue) configQtyValue.textContent = String(clamped);
+    if (configQtyMinus) configQtyMinus.disabled = clamped <= 1;
+    if (configQtyPlus) configQtyPlus.disabled = clamped >= MAX_QTY_PER_LINE;
+  }
+
   function readConfigState() {
-    var cupSpecId = configCup ? parseInt(configCup.value, 10) : 0;
-    var sugarSpecId = configSugar ? parseInt(configSugar.value, 10) : 0;
-    var iceSpecId = configIce ? parseInt(configIce.value, 10) : 0;
-    var qtyVal = configQty ? parseInt(configQty.value, 10) || 1 : 1;
-    qtyVal = Math.max(1, Math.min(MAX_QTY_PER_LINE, qtyVal));
+    var qtyVal = Math.max(1, Math.min(MAX_QTY_PER_LINE, configState.qty || 1));
 
     var toppingIds = [];
     configToppings.forEach(function (box) {
@@ -378,9 +411,9 @@
 
     return {
       productId: activeProductId,
-      cupSpecId: cupSpecId,
-      sugarSpecId: sugarSpecId,
-      iceSpecId: iceSpecId,
+      cupSpecId: configState.cupSpecId,
+      sugarSpecId: configState.sugarSpecId,
+      iceSpecId: configState.iceSpecId,
       qty: qtyVal,
       toppingIds: toppingIds
     };
@@ -391,7 +424,14 @@
     var draft = readConfigState();
     var unit = lineUnitPrice(draft);
     var sub = unit * draft.qty;
-    configSubtotal.textContent = "单价 " + money(unit) + " · 小计 " + money(sub);
+    configSubtotal.textContent = "";
+    var labelSpan = document.createElement("span");
+    labelSpan.className = "drink-subtotal-label";
+    labelSpan.textContent = draft.qty > 1
+      ? ("单价 " + money(unit) + " · 小计")
+      : "小计";
+    configSubtotal.appendChild(labelSpan);
+    configSubtotal.appendChild(document.createTextNode(money(sub)));
   }
 
   function openConfigurator(productId, lineToEdit) {
@@ -404,22 +444,27 @@
     if (configTitle) configTitle.textContent = product.name;
     if (configSub) configSub.textContent = product.sub;
 
-    if (configCup) {
-      configCup.innerHTML = "";
+    if (configCupGroup) {
+      configCupGroup.textContent = "";
       product.cups.forEach(function (cup) {
-        var opt = document.createElement("option");
-        opt.value = String(cup.id);
-        opt.textContent = cup.label;
-        opt.disabled = cup.soldOut;
-        configCup.appendChild(opt);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-pill";
+        btn.setAttribute("role", "radio");
+        btn.setAttribute("aria-checked", "false");
+        btn.setAttribute("data-config-cup-option", "");
+        btn.setAttribute("data-value", String(cup.id));
+        btn.disabled = cup.soldOut;
+        btn.textContent = cup.name + " " + money(cup.price) + (cup.soldOut ? "（售罄）" : "");
+        configCupGroup.appendChild(btn);
       });
     }
 
     if (lineToEdit) {
-      if (configCup) configCup.value = String(lineToEdit.cupSpecId);
-      if (configSugar) configSugar.value = String(lineToEdit.sugarSpecId);
-      if (configIce) configIce.value = String(lineToEdit.iceSpecId);
-      if (configQty) configQty.value = String(Math.max(1, Math.min(MAX_QTY_PER_LINE, lineToEdit.qty)));
+      configState.cupSpecId = selectPillInGroup(configCupGroup, "data-config-cup-option", lineToEdit.cupSpecId);
+      configState.sugarSpecId = selectPillInGroup(configSugarGroup, "data-config-sugar-option", lineToEdit.sugarSpecId);
+      configState.iceSpecId = selectPillInGroup(configIceGroup, "data-config-ice-option", lineToEdit.iceSpecId);
+      setConfigQty(lineToEdit.qty);
       var picked = Object.create(null);
       lineToEdit.toppingIds.forEach(function (tid) { picked[tid] = true; });
       configToppings.forEach(function (box) {
@@ -428,10 +473,14 @@
       if (configSaveBtn) configSaveBtn.textContent = "保存修改";
     } else {
       var defaultCup = product.cups.filter(function (c) { return !c.soldOut; })[0] || product.cups[0];
-      if (configCup && defaultCup) configCup.value = String(defaultCup.id);
-      if (configSugar && configSugar.options.length) configSugar.selectedIndex = 0;
-      if (configIce && configIce.options.length) configIce.selectedIndex = 0;
-      if (configQty) configQty.value = "1";
+      configState.cupSpecId = selectPillInGroup(
+        configCupGroup,
+        "data-config-cup-option",
+        defaultCup ? defaultCup.id : null
+      );
+      configState.sugarSpecId = selectPillInGroup(configSugarGroup, "data-config-sugar-option", null);
+      configState.iceSpecId = selectPillInGroup(configIceGroup, "data-config-ice-option", null);
+      setConfigQty(1);
       configToppings.forEach(function (box) { box.checked = false; });
       if (configSaveBtn) configSaveBtn.textContent = "加入订单";
     }
@@ -849,6 +898,56 @@
       openConfigurator(pid, null);
     });
   });
+
+  if (configCupGroup) {
+    configCupGroup.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-config-cup-option]");
+      if (!btn || btn.disabled) return;
+      configState.cupSpecId = selectPillInGroup(configCupGroup, "data-config-cup-option", btn.getAttribute("data-value"));
+      showConfigFeedback("");
+      refreshConfigSubtotal();
+    });
+  }
+
+  if (configSugarGroup) {
+    configSugarGroup.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-config-sugar-option]");
+      if (!btn || btn.disabled) return;
+      configState.sugarSpecId = selectPillInGroup(configSugarGroup, "data-config-sugar-option", btn.getAttribute("data-value"));
+      showConfigFeedback("");
+      refreshConfigSubtotal();
+    });
+  }
+
+  if (configIceGroup) {
+    configIceGroup.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-config-ice-option]");
+      if (!btn || btn.disabled) return;
+      configState.iceSpecId = selectPillInGroup(configIceGroup, "data-config-ice-option", btn.getAttribute("data-value"));
+      showConfigFeedback("");
+      refreshConfigSubtotal();
+    });
+  }
+
+  if (configQtyMinus) {
+    configQtyMinus.addEventListener("click", function () {
+      if (configState.qty > 1) {
+        setConfigQty(configState.qty - 1);
+        showConfigFeedback("");
+        refreshConfigSubtotal();
+      }
+    });
+  }
+
+  if (configQtyPlus) {
+    configQtyPlus.addEventListener("click", function () {
+      if (configState.qty < MAX_QTY_PER_LINE) {
+        setConfigQty(configState.qty + 1);
+        showConfigFeedback("");
+        refreshConfigSubtotal();
+      }
+    });
+  }
 
   configModal.addEventListener("change", function () {
     showConfigFeedback("");

@@ -18,7 +18,7 @@
     <div class="card chart-card">
       <div class="card-body">
         <h3 class="subsection-title mb-1">近 7 天趋势</h3>
-        <p class="chart-sub">柱＝实收（元，左轴）　线＝订单数（右轴）· 只列有订单的营业日，<strong>断档处断开不连线</strong>（浅色标签为无记录区间）</p>
+        <p class="chart-sub">薄荷青柱＝实收（元，左轴）　暖茶琥珀线＝订单数（右轴）· 只列有订单的营业日，<strong>断档处断开不连线</strong>（浅色标签为无记录区间）</p>
         <div class="chart-holder">
           <canvas id="trendChart"{% if not has_trend %} hidden{% endif %}></canvas>
           <div class="chart-empty-layer" data-chart-empty="trend"{% if has_trend %} hidden{% endif %}>

@@ -42,26 +42,45 @@
 {% endif %}
 
 {% for g in cards.groups %}
+  {% set is_amber = ('奶茶' in g.category_name or '乳' in g.category_name or '咖啡' in g.category_name or '甜品' in g.category_name or '波波' in g.category_name) %}
+  {% set cat_tone = 'amber' if is_amber else 'mint' %}
+  {% if '果' in g.category_name %}
+    {% set cat_icon = 'bi-droplet-half' %}
+  {% elif '冰' in g.category_name or '沙' in g.category_name or '圣代' in g.category_name %}
+    {% set cat_icon = 'bi-snow' %}
+  {% elif is_amber %}
+    {% set cat_icon = 'bi-cup-straw' %}
+  {% elif '茶' in g.category_name %}
+    {% set cat_icon = 'bi-cup-hot' %}
+  {% else %}
+    {% set cat_icon = 'bi-stars' %}
+  {% endif %}
   <section class="menu-group" id="menu-cat-{{ loop.index0 }}"
            data-menu-group="menu-cat-{{ loop.index0 }}"
            aria-labelledby="menu-heading-{{ loop.index0 }}">
-    <h2 class="section-title menu-section" id="menu-heading-{{ loop.index0 }}">{{ g.category_name }}</h2>
+    <h2 class="section-title menu-section" id="menu-heading-{{ loop.index0 }}">
+      <span class="menu-section-dot{% if cat_tone == 'amber' %} menu-section-dot--amber{% endif %}" aria-hidden="true"></span>{{ g.category_name }}
+    </h2>
     <div class="row row-cols-1 row-cols-md-2 g-3">
       {% for p in g.cards %}
+        {% set live_cup_count = p.cups|rejectattr('sold_out')|list|length %}
         <div class="col" data-menu-item data-search-text="{{ p.product_name }} {{ g.category_name }}">
           <button type="button" class="drink-card" data-product-id="{{ p.product_id }}"
+                  data-cat-tone="{{ cat_tone }}"
                   data-bs-toggle="modal"
                   data-bs-target="#drink-{{ p.product_id }}"
                   aria-label="打开 {{ p.product_name }} 的选项">
+            <span class="drink-icon" aria-hidden="true"><i class="bi {{ cat_icon }}"></i></span>
             <span class="drink-main">
               <span class="drink-name">{{ p.product_name }}</span>
+              <span class="drink-meta">{{ g.category_name }}{% if live_cup_count %} · {{ live_cup_count }}种杯型可选{% endif %}</span>
             </span>
             <span class="drink-right">
               <span class="drink-picked" data-picked hidden></span>
               <span class="drink-price tabular-nums">
-                ¥{{ '%.2f'|format(p.price_min) }}{% if p.price_max > p.price_min %} 起{% endif %}
+                ¥{{ '%.2f'|format(p.price_min) }}{% if p.price_max > p.price_min %}<span class="drink-price-unit">起</span>{% endif %}
               </span>
-              <i class="bi bi-sliders2 drink-chevron"></i>
+              <i class="bi bi-sliders2 drink-chevron" aria-hidden="true"></i>
             </span>
           </button>
         </div>
@@ -79,6 +98,7 @@
       {% for p in cards.sold_out %}
         <div class="col" data-menu-item data-search-text="{{ p.product_name }} {{ p.category_name }}">
           <div class="drink-card is-soldout">
+            <span class="drink-icon" aria-hidden="true"><i class="bi bi-cup"></i></span>
             <div class="drink-main">
               <span class="drink-name">{{ p.product_name }}</span>
               <span class="drink-meta">{{ p.category_name }}</span>
@@ -207,8 +227,8 @@
     <div class="modal-content drink-modal">
       <div class="modal-header">
         <div>
+          <span class="drink-modal-cat" data-config-sub></span>
           <h3 class="modal-title" id="drinkConfiguratorTitle" data-config-title>选择规格</h3>
-          <p class="modal-sub" data-config-sub></p>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
       </div>
@@ -216,48 +236,56 @@
       <div class="modal-body">
         <div class="alert alert-warning config-feedback" data-config-feedback hidden role="alert" aria-live="polite"></div>
 
-        <div class="opt-group">
-          <span class="opt-label">杯型</span>
-          <div class="opt-controls">
-            <select class="form-select" data-config-cup aria-label="杯型"></select>
+        <div class="opt-section">
+          <span class="opt-section-label" id="configCupLabel">杯型</span>
+          <div class="opt-pills" role="radiogroup" aria-labelledby="configCupLabel" data-config-cup-group></div>
+        </div>
+
+        <div class="opt-section">
+          <span class="opt-section-label" id="configSugarLabel">糖度</span>
+          <div class="opt-pills" role="radiogroup" aria-labelledby="configSugarLabel" data-config-sugar-group>
+            {% for s in options.specs.SUGAR %}
+              <button type="button"
+                      class="option-pill{% if loop.first %} is-selected{% endif %}"
+                      role="radio"
+                      aria-checked="{{ 'true' if loop.first else 'false' }}"
+                      data-config-sugar-option
+                      data-value="{{ s.spec_option_id }}">{{ s.spec_name }}</button>
+            {% endfor %}
           </div>
         </div>
 
-        <div class="opt-group">
-          <span class="opt-label">糖度</span>
-          <div class="opt-controls">
-            <select class="form-select" data-config-sugar aria-label="糖度">
-              {% for s in options.specs.SUGAR %}
-                <option value="{{ s.spec_option_id }}">{{ s.spec_name }}</option>
-              {% endfor %}
-            </select>
+        <div class="opt-section">
+          <span class="opt-section-label" id="configIceLabel">冰量</span>
+          <div class="opt-pills" role="radiogroup" aria-labelledby="configIceLabel" data-config-ice-group>
+            {% for s in options.specs.ICE %}
+              <button type="button"
+                      class="option-pill{% if loop.first %} is-selected{% endif %}"
+                      role="radio"
+                      aria-checked="{{ 'true' if loop.first else 'false' }}"
+                      data-config-ice-option
+                      data-value="{{ s.spec_option_id }}">{{ s.spec_name }}</button>
+            {% endfor %}
           </div>
         </div>
 
-        <div class="opt-group">
-          <span class="opt-label">冰量</span>
-          <div class="opt-controls">
-            <select class="form-select" data-config-ice aria-label="冰量">
-              {% for s in options.specs.ICE %}
-                <option value="{{ s.spec_option_id }}">{{ s.spec_name }}</option>
-              {% endfor %}
-            </select>
-          </div>
-        </div>
-
-        <div class="opt-group">
-          <span class="opt-label">数量</span>
-          <div class="opt-controls">
-            <select class="form-select" data-config-qty aria-label="数量">
-              {% for n in range(1, 21) %}<option value="{{ n }}">{{ n }} 杯</option>{% endfor %}
-            </select>
+        <div class="opt-section opt-section-inline">
+          <span class="opt-section-label" id="configQtyLabel">数量</span>
+          <div class="qty-stepper" role="group" aria-labelledby="configQtyLabel">
+            <button type="button" class="qty-stepper-btn" data-config-qty-minus aria-label="减少数量">
+              <i class="bi bi-dash" aria-hidden="true"></i>
+            </button>
+            <span class="qty-stepper-value" data-config-qty-value aria-live="polite">1</span>
+            <button type="button" class="qty-stepper-btn" data-config-qty-plus aria-label="增加数量">
+              <i class="bi bi-plus" aria-hidden="true"></i>
+            </button>
           </div>
         </div>
 
         {% if options.toppings %}
-          <div class="opt-group">
-            <span class="opt-label">加料</span>
-            <div class="opt-controls" data-config-toppings>
+          <div class="opt-section">
+            <span class="opt-section-label">加料</span>
+            <div class="opt-pills" data-config-toppings>
               {% for t in options.toppings %}
                 <label class="chip{% if t.sold_out %} is-soldout{% endif %}">
                   <input type="checkbox" value="{{ t.topping_id }}"
@@ -272,7 +300,7 @@
       </div>
 
       <div class="modal-footer">
-        <span class="drink-subtotal tabular-nums" data-config-subtotal>单价 ¥0.00 · 小计 ¥0.00</span>
+        <span class="drink-subtotal tabular-nums" data-config-subtotal>小计 ¥0.00</span>
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">关闭</button>
         <button type="button" class="btn btn-primary" data-config-save>加入订单</button>
       </div>
