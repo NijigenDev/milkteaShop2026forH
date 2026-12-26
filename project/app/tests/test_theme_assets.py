@@ -31,6 +31,38 @@ def _css_blocks(css: str) -> list[tuple[str, str]]:
     ]
 
 
+def _top_level_css_blocks(css: str) -> list[tuple[str, str]]:
+    cleaned = _strip_css_comments(css)
+    blocks: list[tuple[str, str]] = []
+    depth = 0
+    sel_buf: list[str] = []
+    body_buf: list[str] = []
+    current_sel = ""
+    for ch in cleaned:
+        if ch == "{":
+            if depth == 0:
+                current_sel = " ".join("".join(sel_buf).split())
+                sel_buf.clear()
+                body_buf.clear()
+            else:
+                body_buf.append(ch)
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                if current_sel and not current_sel.startswith("@"):
+                    blocks.append((current_sel, "".join(body_buf)))
+                current_sel = ""
+                body_buf.clear()
+            else:
+                body_buf.append(ch)
+        elif depth == 0:
+            sel_buf.append(ch)
+        else:
+            body_buf.append(ch)
+    return blocks
+
+
 def test_all_template_bootstrap_icons_exist_in_vendored_css():
     icons_css = ICONS_CSS_PATH.read_text(encoding="utf-8")
     defined_icons = set(re.findall(r"\.(bi-[a-z0-9-]+):{1,2}before", icons_css))
@@ -142,7 +174,7 @@ def test_focus_visible_rings_and_no_bare_input_outline_suppression():
 
 
 def test_core_component_selectors_are_deduplicated():
-    blocks = _css_blocks(APP_CSS_PATH.read_text(encoding="utf-8"))
+    blocks = _top_level_css_blocks(APP_CSS_PATH.read_text(encoding="utf-8"))
     for selector in (
         ".navbar",
         ".navbar-brand",
@@ -205,7 +237,7 @@ def test_app_css_has_balanced_braces_and_no_orphaned_top_level_declarations():
 
 
 def test_cart_sheet_footer_and_summary_rules_are_parsed():
-    blocks = _css_blocks(APP_CSS_PATH.read_text(encoding="utf-8"))
+    blocks = _top_level_css_blocks(APP_CSS_PATH.read_text(encoding="utf-8"))
     footer_bodies = [body for sel, body in blocks if sel == ".cart-sheet .offcanvas-footer"]
     assert len(footer_bodies) == 1, (
         f"Expected 1 .cart-sheet .offcanvas-footer rule, found {len(footer_bodies)}"
