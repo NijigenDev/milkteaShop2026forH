@@ -21,13 +21,22 @@
     return;
   }
 
+  var rootStyle = window.getComputedStyle(document.documentElement);
+  function cssToken(name, fallback) {
+    var value = rootStyle.getPropertyValue(name);
+    value = value ? value.trim() : "";
+    return value || fallback;
+  }
+  var primaryRgb = cssToken("--md-primary-rgb", "20, 107, 86");
   var C = {
-    primary: "#146b56",
-    container: "rgba(20, 107, 86, .20)",
-    hover: "rgba(20, 107, 86, .32)",
-    variant: "#dfeee8",
-    ink: "#14201b",
-    muted: "#43564d"
+    primary: cssToken("--md-primary", "currentColor"),
+    container: "rgba(" + primaryRgb + ", .20)",
+    hover: "rgba(" + primaryRgb + ", .32)",
+    variant: cssToken("--md-surface-variant", "transparent"),
+    ink: cssToken("--md-on-surface", "currentColor"),
+    muted: cssToken("--md-on-surface-variant", "currentColor"),
+    surface: cssToken("--md-surface", "transparent"),
+    gapTick: cssToken("--md-chart-gap-tick", "currentColor")
   };
 
   Chart.defaults.font.family = "Roboto, 'Microsoft YaHei', sans-serif";
@@ -62,7 +71,7 @@
             tension: 0.35,
             spanGaps: false, // 缺口处不连线（数据里那些 None）
             pointRadius: 3,
-            pointBackgroundColor: "#fff",
+            pointBackgroundColor: C.surface,
             pointBorderWidth: 2,
             yAxisID: "y1"
           }
@@ -96,9 +105,9 @@
           x: {
             grid: { display: false },
             ticks: {
-              color: function (ctx) { // 断档占位标签用浅色
+              color: function (ctx) { // 断档占位标签用低权重但达标 AA 的语义色
                 var label = ctx && ctx.tick ? String(ctx.tick.label || "") : "";
-                return label.indexOf("~") >= 0 ? "#a8c2b7" : C.muted;
+                return label.indexOf("~") >= 0 ? C.gapTick : C.muted;
               }
             }
           }

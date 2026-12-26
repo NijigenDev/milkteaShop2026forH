@@ -31,32 +31,109 @@
      以保证白字对比度 ≥ 4.5:1；浅色端只用于容器与 hover 层。 */
   --md-primary: #146b56;
   --md-primary-dark: #0e5443;
+  --md-primary-rgb: 20, 107, 86;
   --md-on-primary: #ffffff;
   --md-primary-container: #c9ece0;
   --md-on-primary-container: #00201a;
   --md-secondary-container: #d8eae2;
+
+  /* 表面与层级底色 */
   --md-surface: #fbfdfc;
   --md-surface-dim: #eaf3ef;
   --md-surface-variant: #dfeee8;
-  --md-outline: #a8c2b7;
+  --md-surface-variant-hover: #d7e8e2;
+  --md-surface-selected: #f4fbf8;
+  --md-surface-toolbar: rgba(234, 243, 239, .95);
+  --md-inverse-surface: #3a4a44;
+  --md-inverse-on-surface: #eaf3ef;
+
+  /* 描边与分隔线：--md-outline 用于交互控件边界（≥ 3:1），--md-outline-strong 用于填充输入框底边框（≥ 4:1），--md-outline-variant 仅用于装饰性分隔线 */
+  --md-outline: #668074;
+  --md-outline-strong: #5e786c;
   --md-outline-variant: #d2e4dc;
+
+  /* 正文与次级文字 */
   --md-on-surface: #14201b;
   --md-on-surface-variant: #43564d;
+  --md-on-surface-variant-rgb: 67, 86, 77;
+
+  /* 语义状态色（单一事实来源） */
   --md-error: #ba1a1a;
+  --md-error-dark: #93000a;
+  --md-error-rgb: 186, 26, 26;
+  --md-on-error: #ffffff;
   --md-error-container: #ffdad6;
   --md-on-error-container: #601410;
+
+  --md-warning: #9a5400;
   --md-warning-container: #ffdcc3;
   --md-on-warning-container: #6e3900;
   --md-warning-tint: rgba(255, 220, 195, .28);
   --md-warning-tint-hover: rgba(255, 220, 195, .44);
+
+  --md-success: #146b56;
   --md-success-container: #cdeadd;
   --md-on-success-container: #0b5b46;
+
+  --md-info: #1d648f;
+  --md-info-container: #d6eef8;
+  --md-on-info-container: #0b4a6f;
+
   --md-active: #1a8a6f;
+  --md-chart-gap-tick: #52685e;
+
+  /* 交互态与禁用态 */
+  --md-state-hover: rgba(20, 107, 86, .05);
+  --md-focus-ring: rgba(20, 107, 86, .18);
+  --md-link-underline: rgba(20, 107, 86, .28);
+  --md-disabled-surface: #d8e5df;
+  --md-disabled-on-surface: #43564d;
 
   /* MD3 elevation */
   --md-e1: 0 1px 2px rgba(16, 34, 28, .16), 0 1px 3px 1px rgba(16, 34, 28, .08);
   --md-e2: 0 1px 2px rgba(16, 34, 28, .16), 0 2px 6px 2px rgba(16, 34, 28, .10);
   --md-e3: 0 4px 8px 3px rgba(16, 34, 28, .10), 0 1px 3px rgba(16, 34, 28, .18);
+  --md-e-bar: 0 -6px 20px rgba(16, 34, 28, .10);
+
+  /* 容器与反色 RGB 通道（供 Bootstrap .badge.bg-* 无 !important 覆写复用） */
+  --md-primary-container-rgb: 201, 236, 224;
+  --md-success-container-rgb: 205, 234, 221;
+  --md-surface-variant-rgb: 223, 238, 232;
+  --md-warning-container-rgb: 255, 220, 195;
+  --md-inverse-surface-rgb: 58, 74, 68;
+  --md-error-container-rgb: 255, 218, 214;
+
+  /* 间距尺度 */
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+
+  /* 圆角尺度 */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-pill: 999px;
+
+  /* 字阶尺度 */
+  --font-size-xs: .75rem;
+  --font-size-sm: .8125rem;
+  --font-size-md: .875rem;
+  --font-size-base: .9375rem;
+  --font-size-lg: 1rem;
+  --font-size-xl: 1.25rem;
+
+  /* 层级栈 */
+  --z-sticky-toolbar: 1020;
+  --z-sticky-nav: 1030;
+  --z-cart-bar: 1030;
+  --z-drawer-backdrop: 1050;
+  --z-drawer: 1055;
 
   /* Bootstrap 5.3 全局语义变量映射 */
   --bs-box-shadow-sm: var(--md-e1);
@@ -80,8 +157,8 @@ h4 {
 
 h6:not(.card-title) {
   margin-top: 2rem;
-  margin-bottom: .75rem;
-  font-size: .8125rem;
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-sm);
   font-weight: 500;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -90,7 +167,7 @@ h6:not(.card-title) {
 
 main.container {
   max-width: 1180px;
-  padding-top: .75rem;
+  padding-top: var(--space-3);
 }
 
 /* ---------- 顶部应用栏（MD3 top app bar） ---------- */
@@ -101,13 +178,13 @@ main.container {
   --bs-navbar-nav-link-padding-x: .85rem;
   position: sticky;
   top: 0;
-  z-index: 1030;
+  z-index: var(--z-sticky-nav);
   background-color: var(--md-surface);
   border-bottom: 1px solid var(--md-outline-variant);
   box-shadow: none;
   min-height: 64px;
-  padding-top: .5rem;
-  padding-bottom: .5rem;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
 }
 
 .navbar-brand {
@@ -127,9 +204,9 @@ main.container {
   gap: .35rem;
   margin: 0 .1rem;
   padding: .4rem .85rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--md-on-surface-variant);
-  font-size: .9375rem;
+  font-size: var(--font-size-base);
   font-weight: 500;
   letter-spacing: .1px;
   text-decoration: none;
@@ -170,17 +247,17 @@ main.container {
 .card {
   background-color: var(--md-surface);
   border: 1px solid var(--md-outline-variant);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--md-e1);
   overflow: hidden;
 }
 
 .card-body {
-  padding: 1.25rem 1.5rem;
+  padding: var(--space-5) var(--space-6);
 }
 
 .card-title {
-  font-size: .8125rem;
+  font-size: var(--font-size-sm);
   font-weight: 500;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -189,11 +266,11 @@ main.container {
 
 /* ---------- 按钮（MD3 filled / tonal / outline） ---------- */
 .btn {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-weight: 500;
-  font-size: .875rem;
+  font-size: var(--font-size-md);
   letter-spacing: .1px;
-  padding: .5rem 1.5rem;
+  padding: var(--space-2) var(--space-6);
   transition: box-shadow .15s ease, background-color .15s ease, transform .08s ease;
 }
 
@@ -208,8 +285,9 @@ main.container {
 
 .btn:disabled,
 .btn.disabled {
-  opacity: .38;
+  opacity: 1;
   box-shadow: none;
+  cursor: not-allowed;
 }
 
 .btn-primary {
@@ -219,14 +297,14 @@ main.container {
   --bs-btn-hover-color: var(--md-on-primary);
   --bs-btn-hover-bg: var(--md-primary-dark);
   --bs-btn-hover-border-color: var(--md-primary-dark);
-  --bs-btn-focus-shadow-rgb: 20, 107, 86;
+  --bs-btn-focus-shadow-rgb: var(--md-primary-rgb);
   --bs-btn-active-color: var(--md-on-primary);
   --bs-btn-active-bg: var(--md-primary-dark);
   --bs-btn-active-border-color: var(--md-primary-dark);
   --bs-btn-active-shadow: none;
-  --bs-btn-disabled-color: var(--md-on-primary);
-  --bs-btn-disabled-bg: var(--md-primary);
-  --bs-btn-disabled-border-color: var(--md-primary);
+  --bs-btn-disabled-color: var(--md-disabled-on-surface);
+  --bs-btn-disabled-bg: var(--md-disabled-surface);
+  --bs-btn-disabled-border-color: var(--md-outline);
   box-shadow: var(--md-e1);
 }
 
@@ -243,12 +321,12 @@ main.container {
   --bs-btn-hover-color: var(--md-on-primary-container);
   --bs-btn-hover-bg: var(--md-primary-container);
   --bs-btn-hover-border-color: var(--md-primary);
-  --bs-btn-focus-shadow-rgb: 20, 107, 86;
+  --bs-btn-focus-shadow-rgb: var(--md-primary-rgb);
   --bs-btn-active-color: var(--md-on-primary-container);
   --bs-btn-active-bg: var(--md-primary-container);
   --bs-btn-active-border-color: var(--md-primary);
   --bs-btn-active-shadow: none;
-  --bs-btn-disabled-color: var(--md-primary);
+  --bs-btn-disabled-color: var(--md-on-surface-variant);
   --bs-btn-disabled-bg: transparent;
   --bs-btn-disabled-border-color: var(--md-outline);
 }
@@ -260,7 +338,7 @@ main.container {
   --bs-btn-hover-color: var(--md-on-surface);
   --bs-btn-hover-bg: var(--md-surface-variant);
   --bs-btn-hover-border-color: var(--md-outline);
-  --bs-btn-focus-shadow-rgb: 67, 86, 77;
+  --bs-btn-focus-shadow-rgb: var(--md-on-surface-variant-rgb);
   --bs-btn-active-color: var(--md-on-surface);
   --bs-btn-active-bg: var(--md-surface-variant);
   --bs-btn-active-border-color: var(--md-outline);
@@ -277,12 +355,12 @@ main.container {
   --bs-btn-hover-color: var(--md-error);
   --bs-btn-hover-bg: var(--md-error-container);
   --bs-btn-hover-border-color: var(--md-error);
-  --bs-btn-focus-shadow-rgb: 186, 26, 26;
+  --bs-btn-focus-shadow-rgb: var(--md-error-rgb);
   --bs-btn-active-color: var(--md-error);
   --bs-btn-active-bg: var(--md-error-container);
   --bs-btn-active-border-color: var(--md-error);
   --bs-btn-active-shadow: none;
-  --bs-btn-disabled-color: var(--md-error);
+  --bs-btn-disabled-color: var(--md-on-surface-variant);
   --bs-btn-disabled-bg: transparent;
   --bs-btn-disabled-border-color: var(--md-outline);
 }
@@ -297,9 +375,9 @@ main.container {
   --bs-btn-active-color: var(--md-on-primary);
   --bs-btn-active-bg: var(--md-on-surface);
   --bs-btn-active-border-color: var(--md-on-surface);
-  --bs-btn-disabled-color: var(--md-on-primary);
-  --bs-btn-disabled-bg: var(--md-on-surface);
-  --bs-btn-disabled-border-color: var(--md-on-surface);
+  --bs-btn-disabled-color: var(--md-disabled-on-surface);
+  --bs-btn-disabled-bg: var(--md-disabled-surface);
+  --bs-btn-disabled-border-color: var(--md-outline);
 }
 
 .btn-sm {
@@ -361,7 +439,7 @@ main.container {
 }
 
 .table > tbody > tr:hover > * {
-  background-color: rgba(20, 107, 86, .05);
+  background-color: var(--md-state-hover);
 }
 
 .table > tbody td {
@@ -403,8 +481,8 @@ main.container {
 .form-select {
   background-color: var(--md-surface-variant);
   border: 0;
-  border-bottom: 1px solid #92b3a5;
-  border-radius: 4px 4px 0 0;
+  border-bottom: 1px solid var(--md-outline-strong);
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
   padding: .7rem .9rem;
   color: var(--md-on-surface);
   box-shadow: none;
@@ -413,12 +491,12 @@ main.container {
 
 .form-control:hover,
 .form-select:hover {
-  background-color: #d7e8e2;
+  background-color: var(--md-surface-variant-hover);
 }
 
 .form-control:focus,
 .form-select:focus {
-  background-color: #d7e8e2;
+  background-color: var(--md-surface-variant-hover);
   border-bottom: 2px solid var(--md-primary);
   box-shadow: inset 0 -1px 0 var(--md-primary);
   padding-bottom: calc(.7rem - 1px);
@@ -433,7 +511,7 @@ main.container {
 
 .form-control::placeholder {
   color: var(--md-on-surface-variant);
-  opacity: .8;
+  opacity: 1;
 }
 
 .form-control-sm,
@@ -465,89 +543,89 @@ main.container {
 
 .form-check-input:focus {
   border-color: var(--md-primary);
-  box-shadow: 0 0 0 .2rem rgba(20, 107, 86, .18);
+  box-shadow: 0 0 0 .2rem var(--md-focus-ring);
 }
 
 /* ---------- 提示条（MD3 tonal container + 左侧强调） ---------- */
 .alert {
   border: 1px solid var(--md-outline-variant);
   border-left: 4px solid var(--md-primary);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background-color: var(--md-surface);
   color: var(--md-on-surface);
   box-shadow: var(--md-e1);
 }
 
 .alert-success {
-  background-color: #e8f5e9;
-  border-left-color: #2e7d32;
-  color: #1b5e20;
+  background-color: var(--md-success-container);
+  border-left-color: var(--md-success);
+  color: var(--md-on-success-container);
 }
 
 .alert-danger {
   background-color: var(--md-error-container);
   border-left-color: var(--md-error);
-  color: #601410;
+  color: var(--md-on-error-container);
 }
 
 .alert-info {
-  background-color: #dce9f7;
-  border-left-color: #2f6fa8;
-  color: #0b2b47;
+  background-color: var(--md-info-container);
+  border-left-color: var(--md-info);
+  color: var(--md-on-info-container);
 }
 
 .alert-warning {
-  background-color: #fff4e0;
-  border-left-color: #e08b00;
-  color: #5c3d00;
+  background-color: var(--md-warning-container);
+  border-left-color: var(--md-warning);
+  color: var(--md-on-warning-container);
 }
 
 .alert-heading {
-  font-size: .9375rem;
+  font-size: var(--font-size-base);
   font-weight: 500;
 }
 
 /* ---------- 徽章（MD3 tonal 胶囊） ---------- */
 .badge {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-weight: 500;
-  font-size: .75rem;
+  font-size: var(--font-size-xs);
   padding: .3rem .6rem;
   letter-spacing: .01em;
 }
 
 .badge.bg-primary {
-  --bs-primary-rgb: 201, 236, 224;
+  --bs-primary-rgb: var(--md-primary-container-rgb);
   --bs-badge-color: var(--md-on-primary-container);
   color: var(--md-on-primary-container);
 }
 
 .badge.bg-success {
-  --bs-success-rgb: 205, 234, 221;
-  --bs-badge-color: #0b5b46;
-  color: #0b5b46;
+  --bs-success-rgb: var(--md-success-container-rgb);
+  --bs-badge-color: var(--md-on-success-container);
+  color: var(--md-on-success-container);
 }
 
 .badge.bg-secondary {
-  --bs-secondary-rgb: 223, 238, 232;
+  --bs-secondary-rgb: var(--md-surface-variant-rgb);
   --bs-badge-color: var(--md-on-surface-variant);
   color: var(--md-on-surface-variant);
 }
 
 .badge.bg-warning {
-  --bs-warning-rgb: 255, 233, 184;
-  --bs-badge-color: #6b4d00;
-  color: #6b4d00;
+  --bs-warning-rgb: var(--md-warning-container-rgb);
+  --bs-badge-color: var(--md-on-warning-container);
+  color: var(--md-on-warning-container);
 }
 
 .badge.bg-dark {
-  --bs-dark-rgb: 58, 74, 68;
-  --bs-badge-color: #eaf3ef;
-  color: #eaf3ef;
+  --bs-dark-rgb: var(--md-inverse-surface-rgb);
+  --bs-badge-color: var(--md-inverse-on-surface);
+  color: var(--md-inverse-on-surface);
 }
 
 .badge.bg-danger {
-  --bs-danger-rgb: 255, 218, 214;
+  --bs-danger-rgb: var(--md-error-container-rgb);
   --bs-badge-color: var(--md-error);
   color: var(--md-error);
 }
@@ -587,24 +665,24 @@ main.container {
   box-sizing: border-box;
   padding: 24px 16px 8px;             /* 上方留给浮动标签 */
   font-family: inherit;
-  font-size: 1rem;                    /* body-large */
+  font-size: var(--font-size-lg);     /* body-large */
   line-height: 1.5;
   color: var(--md-on-surface);
   caret-color: var(--md-primary);
   background-color: var(--md-surface-variant);
   border: 0;
-  border-bottom: 1px solid #92b3a5;
-  border-radius: 4px 4px 0 0;         /* MD3：只圆上两角 */
+  border-bottom: 1px solid var(--md-outline-strong);
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0; /* MD3：只圆上两角 */
   appearance: none;
   transition: background-color .15s ease, border-color .15s ease;
 }
 
 .md-input:hover {
-  background-color: #d7e8e2;
+  background-color: var(--md-surface-variant-hover);
 }
 
 .md-input:focus {
-  background-color: #d7e8e2;
+  background-color: var(--md-surface-variant-hover);
   border-bottom: 2px solid var(--md-primary);
   padding-bottom: 7px;                /* 补回边框多出的 1px，高度不变 */
 }
@@ -649,10 +727,10 @@ main.container {
 }
 
 code {
-  color: var(--md-active);
+  color: var(--md-primary-dark);
   background-color: var(--md-surface-variant);
   padding: .1rem .35rem;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   text-transform: none;
 }
 
@@ -727,7 +805,7 @@ hr {
 
 .drink-card.is-picked {
   border-color: var(--md-primary);
-  background-color: #f4fbf8;
+  background-color: var(--md-surface-selected);
 }
 
 .drink-main {
@@ -883,9 +961,8 @@ hr {
 .chip:has(input:disabled) {
   background-color: var(--md-surface-dim);
   border-style: dashed;
-  border-color: var(--md-outline-variant);
+  border-color: var(--md-outline);
   color: var(--md-on-surface-variant);
-  opacity: .68;
   cursor: not-allowed;
 }
 
@@ -996,14 +1073,14 @@ body.has-cart-bar {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 1030;
+  z-index: var(--z-cart-bar);
   display: flex;
   align-items: center;
-  gap: .75rem;
+  gap: var(--space-3);
   padding: .7rem max(1rem, calc((100vw - 1180px) / 2));
   background-color: var(--md-surface);
   border-top: 1px solid var(--md-outline-variant);
-  box-shadow: 0 -6px 20px rgba(16, 34, 28, .10);
+  box-shadow: var(--md-e-bar);
 }
 
 .cart-bar-summary {
@@ -1059,7 +1136,12 @@ body.has-cart-bar {
 .cart-bar.is-empty .cart-bar-hint { visibility: hidden; }
 
 .cart-bar-submit { flex: 0 0 auto; }
-.cart-bar-submit:disabled { opacity: .45; }
+.cart-bar-submit:disabled {
+  background-color: var(--md-disabled-surface);
+  border-color: var(--md-outline);
+  color: var(--md-disabled-on-surface);
+  opacity: 1;
+}
 
 /* 购物车底部面板 */
 /* 选择器必须带上 .offcanvas 前缀：Bootstrap 用 `.offcanvas.offcanvas-bottom`
@@ -1151,19 +1233,24 @@ body.has-cart-bar {
 .is-soldout {
   background-color: var(--md-surface-dim);
   border-style: dashed;
+  border-color: var(--md-outline);
   box-shadow: none;
-  opacity: .72;
   cursor: default;
+}
+
+.is-soldout .drink-name,
+.is-soldout .drink-price {
+  color: var(--md-on-surface-variant);
 }
 
 .badge-soldout {
   display: inline-flex;
   align-items: center;
   padding: .15rem .6rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--md-error-container);
-  color: var(--md-error);
-  font-size: .75rem;
+  color: var(--md-on-error-container);
+  font-size: var(--font-size-xs);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -1231,7 +1318,7 @@ body.has-cart-bar {
 main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link) {
   color: var(--md-primary-dark);
   text-decoration: none;
-  border-bottom: 1px solid rgba(20, 107, 86, .28);
+  border-bottom: 1px solid var(--md-link-underline);
 }
 
 main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
@@ -1260,15 +1347,15 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 .menu-toolbar {
   position: sticky;
   top: 0;
-  z-index: 1020;
+  z-index: var(--z-sticky-toolbar);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: .75rem 1rem;
-  padding: .75rem 0;
-  margin-bottom: .5rem;
-  background-color: rgba(234, 243, 239, .95);
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) 0;
+  margin-bottom: var(--space-2);
+  background-color: var(--md-surface-toolbar);
   backdrop-filter: blur(8px);
 }
 
@@ -1290,29 +1377,30 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 
 .menu-search-input {
   width: 100%;
-  padding: .5rem 1rem .5rem 2.4rem;
-  border: 1px solid var(--md-outline-variant);
-  border-radius: 999px;
+  padding: var(--space-2) var(--space-4) var(--space-2) 2.4rem;
+  border: 1px solid var(--md-outline);
+  border-radius: var(--radius-pill);
   background-color: var(--md-surface);
   color: var(--md-on-surface);
-  font-size: .875rem;
+  font-size: var(--font-size-md);
   transition: border-color .15s ease, box-shadow .15s ease;
 }
 
 .menu-search-input::placeholder {
   color: var(--md-on-surface-variant);
+  opacity: 1;
 }
 
 .menu-search-input:focus {
   outline: none;
   border-color: var(--md-primary);
-  box-shadow: 0 0 0 2px rgba(20, 107, 86, .16);
+  box-shadow: 0 0 0 2px var(--md-focus-ring);
 }
 
 .menu-tabs {
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: var(--space-2);
   overflow-x: auto;
   max-width: 100%;
   padding: .15rem 0;
@@ -1327,11 +1415,11 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
   display: inline-flex;
   align-items: center;
   padding: .42rem .95rem;
-  border: 1px solid var(--md-outline-variant);
-  border-radius: 999px;
+  border: 1px solid var(--md-outline);
+  border-radius: var(--radius-pill);
   background-color: var(--md-surface);
   color: var(--md-on-surface-variant);
-  font-size: .875rem;
+  font-size: var(--font-size-md);
   font-weight: 500;
   white-space: nowrap;
   text-decoration: none;
@@ -1422,13 +1510,13 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 }
 
 .cart-bar-coupon.is-applied {
-  background-color: #cdeadd;
-  color: #0b5b46;
+  background-color: var(--md-success-container);
+  color: var(--md-on-success-container);
 }
 
 .cart-bar-coupon.is-ineligible {
-  background-color: #fff4e0;
-  color: #6b4700;
+  background-color: var(--md-warning-container);
+  color: var(--md-on-warning-container);
 }
 
 @media (max-width: 576px) {
@@ -1478,15 +1566,15 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 }
 
 .cart-coupon-status.is-applied {
-  background-color: #e8f5e9;
-  color: #1b5e20;
-  border-left: 3px solid var(--md-primary);
+  background-color: var(--md-success-container);
+  color: var(--md-on-success-container);
+  border-left: 3px solid var(--md-success);
 }
 
 .cart-coupon-status.is-ineligible {
-  background-color: #fff4e0;
-  color: #5c3d00;
-  border-left: 3px solid #e08b00;
+  background-color: var(--md-warning-container);
+  color: var(--md-on-warning-container);
+  border-left: 3px solid var(--md-warning);
 }
 
 .cart-coupon-note {
@@ -1527,9 +1615,10 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 
 .btn-primary:disabled,
 .btn-primary.disabled {
-  background-color: var(--md-primary);
-  border-color: var(--md-primary);
-  color: var(--md-on-primary);
+  background-color: var(--md-disabled-surface);
+  border-color: var(--md-outline);
+  color: var(--md-disabled-on-surface);
+  opacity: 1;
 }
 
 .coupon-action { flex: 0 0 auto; align-self: center; }
@@ -1605,8 +1694,8 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 }
 
 .kds-status--pending {
-  background-color: #ffdbca;
-  color: #763300;
+  background-color: var(--md-warning-container);
+  color: var(--md-on-warning-container);
 }
 
 .kds-status--making {
@@ -1615,8 +1704,8 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 }
 
 .kds-status--ready {
-  background-color: #cdeadd;
-  color: #0b5b46;
+  background-color: var(--md-success-container);
+  color: var(--md-on-success-container);
 }
 
 .kds-time {
@@ -1833,16 +1922,25 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 }
 
 .btn-danger {
+  --bs-btn-focus-shadow-rgb: var(--md-error-rgb);
   background-color: var(--md-error);
   border-color: var(--md-error);
-  color: #ffffff;
+  color: var(--md-on-error);
 }
 
 .btn-danger:hover,
 .btn-danger:focus {
-  background-color: #93000a;
-  border-color: #93000a;
-  color: #ffffff;
+  background-color: var(--md-error-dark);
+  border-color: var(--md-error-dark);
+  color: var(--md-on-error);
+}
+
+.btn-danger:disabled,
+.btn-danger.disabled {
+  background-color: var(--md-disabled-surface);
+  border-color: var(--md-outline);
+  color: var(--md-disabled-on-surface);
+  opacity: 1;
 }
 
 /* ---------- 店长 CRM 与优惠券营销工作区 ---------- */
@@ -2032,12 +2130,12 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 
 .ledger-badge-loss {
   background-color: var(--md-error-container);
-  color: #93000a;
+  color: var(--md-error-dark);
 }
 
 .ledger-badge-cancel_back {
-  background-color: #d6eef8;
-  color: #0b4a6f;
+  background-color: var(--md-info-container);
+  color: var(--md-on-info-container);
 }
 
 /* ===== 店长工作台：商品档案卡片与一体化商品/配方侧滑抽屉 ===== */
@@ -2162,7 +2260,7 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 .manager-drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1050;
+  z-index: var(--z-drawer-backdrop);
   background-color: color-mix(in srgb, var(--md-on-surface) 26%, transparent);
   opacity: 0;
   visibility: hidden;
@@ -2174,7 +2272,7 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
   position: fixed;
   top: 0;
   right: 0;
-  z-index: 1055;
+  z-index: var(--z-drawer);
   width: 100%;
   max-width: 540px;
   height: 100vh;
@@ -2338,9 +2436,9 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background-color: var(--md-surface-dim);
-  border: 1px solid var(--md-outline-variant);
+  border: 1px solid var(--md-outline);
 }
 .cup-seg-btn {
   border: 0;
@@ -2348,7 +2446,7 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
   padding: .4rem .6rem;
   background: transparent;
   color: var(--md-on-surface-variant);
-  font-size: .875rem;
+  font-size: var(--font-size-md);
   font-weight: 500;
   cursor: pointer;
   transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
@@ -2359,7 +2457,7 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
   font-weight: 600;
   box-shadow: var(--md-e1);
 }
-.cup-seg-count { display: inline-block; margin-left: .25rem; font-size: .75rem; opacity: .8; }
+.cup-seg-count { display: inline-block; margin-left: var(--space-1); font-size: var(--font-size-xs); }
 
 /* --- 行内原料编辑器与糖度梯度 --- */
 .recipe-editor-card {
