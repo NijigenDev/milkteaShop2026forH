@@ -14,6 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 APP_CSS = ROOT / "project" / "app" / "web" / "static" / "css" / "app.css"
+BASE_HTML = ROOT / "project" / "app" / "web" / "templates" / "base.html"
+STOCKER_HTML = ROOT / "project" / "app" / "web" / "templates" / "stocker.html"
 MANAGER_HTML = ROOT / "project" / "app" / "web" / "templates" / "manager.html"
 MANAGER_JS = ROOT / "project" / "app" / "web" / "static" / "js" / "manager.js"
 
@@ -112,6 +114,8 @@ class DesignTokensAndWcagTest(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.css_text = APP_CSS.read_text(encoding="utf-8")
         cls.tokens = parse_root_tokens(cls.css_text)
+        cls.base_html = BASE_HTML.read_text(encoding="utf-8")
+        cls.stocker_html = STOCKER_HTML.read_text(encoding="utf-8")
         cls.manager_html = MANAGER_HTML.read_text(encoding="utf-8")
         cls.manager_js = MANAGER_JS.read_text(encoding="utf-8")
 
@@ -121,6 +125,7 @@ class DesignTokensAndWcagTest(unittest.TestCase):
             "--md-primary",
             "--md-primary-dark",
             "--md-primary-rgb",
+            "--md-primary-dark-rgb",
             "--md-on-primary",
             "--md-primary-container",
             "--md-on-primary-container",
@@ -149,10 +154,13 @@ class DesignTokensAndWcagTest(unittest.TestCase):
             "--md-warning-container",
             "--md-on-warning-container",
             "--md-success",
+            "--md-success-rgb",
             "--md-success-container",
             "--md-on-success-container",
             "--md-info",
+            "--md-info-rgb",
             "--md-info-container",
+            "--md-info-container-rgb",
             "--md-on-info-container",
             "--md-chart-gap-tick",
             "--md-state-hover",
@@ -186,6 +194,25 @@ class DesignTokensAndWcagTest(unittest.TestCase):
             "--font-size-base",
             "--font-size-lg",
             "--font-size-xl",
+            # Brand coupon stub tokens
+            "--brand-amber",
+            "--brand-amber-stub-start",
+            "--brand-amber-stub-end",
+            "--brand-on-amber-container",
+            "--brand-cream-surface",
+            # Bootstrap 5.3 global semantic variable mappings
+            "--bs-primary",
+            "--bs-primary-rgb",
+            "--bs-success",
+            "--bs-success-rgb",
+            "--bs-danger",
+            "--bs-danger-rgb",
+            "--bs-info",
+            "--bs-info-rgb",
+            "--bs-link-color",
+            "--bs-link-color-rgb",
+            "--bs-link-hover-color",
+            "--bs-link-hover-color-rgb",
             # Z-index stack
             "--z-sticky-toolbar",
             "--z-sticky-nav",
@@ -263,8 +290,23 @@ class DesignTokensAndWcagTest(unittest.TestCase):
             ("info container text", "--md-on-info-container", "--md-info-container", 4.5),
             ("dark badge text", "--md-inverse-on-surface", "--md-inverse-surface", 4.5),
             ("disabled button text", "--md-disabled-on-surface", "--md-disabled-surface", 4.5),
+            ("stocktake inactive row text", "--md-disabled-on-surface", "--md-surface-dim", 4.5),
             ("cup-seg active count", "--md-primary", "--md-surface", 4.5),
             ("chart gap tick on surface", "--md-chart-gap-tick", "--md-surface", 4.5),
+            # Bootstrap semantic text colors on surfaces >= 4.5:1
+            ("primary text/link on surface", "--md-primary", "--md-surface", 4.5),
+            ("primary text/link on surface-dim", "--md-primary", "--md-surface-dim", 4.5),
+            ("primary text/link on cream surface", "--md-primary", "--brand-cream-surface", 4.5),
+            ("primary link hover on surface", "--md-primary-dark", "--md-surface", 4.5),
+            ("danger text on surface", "--md-error", "--md-surface", 4.5),
+            ("danger text on surface-dim", "--md-error", "--md-surface-dim", 4.5),
+            ("danger text on cream surface", "--md-error", "--brand-cream-surface", 4.5),
+            ("success text on surface", "--md-success", "--md-surface", 4.5),
+            ("success text on cream surface", "--md-success", "--brand-cream-surface", 4.5),
+            # Coupon warm-amber stub & threshold pill >= 4.5:1
+            ("coupon stub start white text", "--md-on-primary", "--brand-amber-stub-start", 4.5),
+            ("coupon stub end white text", "--md-on-primary", "--brand-amber-stub-end", 4.5),
+            ("coupon threshold pill white text", "--md-on-primary", "--brand-on-amber-container", 8.5),
             # Non-text UI control boundaries >= 3.0:1
             ("interactive outline on surface", "--md-outline", "--md-surface", 3.0),
             ("interactive outline on surface-dim", "--md-outline", "--md-surface-dim", 3.0),
@@ -316,6 +358,68 @@ class DesignTokensAndWcagTest(unittest.TestCase):
         self.assertNotRegex(cart_submit_disabled, r"opacity\s*:\s*0?\.[0-9]+")
         self.assertIn("var(--md-disabled-surface)", cart_submit_disabled)
         self.assertIn("var(--md-disabled-on-surface)", cart_submit_disabled)
+
+        option_pill_disabled = extract_rule_body(self.css_text, r"\.option-pill:disabled")
+        self.assertNotRegex(option_pill_disabled, r"opacity\s*:\s*0?\.[0-9]+")
+        self.assertIn("var(--md-disabled-surface)", option_pill_disabled)
+        self.assertIn("var(--md-disabled-on-surface)", option_pill_disabled)
+        self.assertIn("var(--md-outline)", option_pill_disabled)
+
+        stocktake_inactive = extract_rule_body(self.css_text, r"\.stocktake-row-inactive")
+        self.assertNotRegex(stocktake_inactive, r"opacity\s*:\s*0?\.[0-9]+")
+        self.assertIn("var(--md-surface-dim)", stocktake_inactive)
+        self.assertIn("var(--md-disabled-on-surface)", stocktake_inactive)
+
+        stocktake_badge_inactive = extract_rule_body(self.css_text, r"\.stocktake-badge-inactive")
+        self.assertIn("var(--md-disabled-surface)", stocktake_badge_inactive)
+        self.assertIn("var(--md-disabled-on-surface)", stocktake_badge_inactive)
+
+    def test_bootstrap_semantic_mappings_and_component_overrides(self) -> None:
+        expected_mappings = {
+            "--bs-primary": "var(--md-primary)",
+            "--bs-primary-rgb": "var(--md-primary-rgb)",
+            "--bs-success": "var(--md-success)",
+            "--bs-success-rgb": "var(--md-success-rgb)",
+            "--bs-danger": "var(--md-error)",
+            "--bs-danger-rgb": "var(--md-error-rgb)",
+            "--bs-info": "var(--md-info)",
+            "--bs-info-rgb": "var(--md-info-rgb)",
+            "--bs-link-color": "var(--md-primary)",
+            "--bs-link-color-rgb": "var(--md-primary-rgb)",
+            "--bs-link-hover-color": "var(--md-primary-dark)",
+            "--bs-link-hover-color-rgb": "var(--md-primary-dark-rgb)",
+        }
+        for bs_var, expected_val in expected_mappings.items():
+            self.assertEqual(
+                self.tokens.get(bs_var),
+                expected_val,
+                f"Expected {bs_var} to map to {expected_val}, got {self.tokens.get(bs_var)!r}",
+            )
+
+        badge_info_body = extract_rule_body(self.css_text, r"\.badge\.bg-info")
+        self.assertIn("var(--md-info-container-rgb)", badge_info_body)
+        self.assertIn("var(--md-on-info-container)", badge_info_body)
+        self.assertNotIn("badge bg-info text-dark", self.stocker_html)
+
+        indeterminate_body = extract_rule_body(
+            self.css_text,
+            r'\.form-check-input:checked,\s*\.form-check-input:indeterminate,\s*\.form-check-input\[type="checkbox"\]:indeterminate',
+        )
+        self.assertIn("var(--md-primary)", indeterminate_body)
+
+        coupon_stub_body = extract_rule_body(self.css_text, r"\.coupon-stub")
+        self.assertIn("var(--brand-amber-stub-start)", coupon_stub_body)
+        self.assertIn("var(--brand-amber-stub-end)", coupon_stub_body)
+
+        coupon_threshold_body = extract_rule_body(self.css_text, r"\.coupon-threshold")
+        self.assertIn("var(--md-on-primary)", coupon_threshold_body)
+        self.assertIn("var(--brand-on-amber-container)", coupon_threshold_body)
+
+        self.assertNotRegex(
+            self.base_html,
+            r'class="[^"]*nav-link[^"]*bg-transparent[^"]*"',
+            "Navbar logout button should not carry .bg-transparent which blocks :hover feedback",
+        )
 
     def test_guard_catches_injected_regressions(self) -> None:
         bad_css = ":root { --md-primary: #146b56; }\n.foo { color: #ff0000; background: rgba(1, 2, 3, .5); }"

@@ -229,7 +229,7 @@
                 <span class="text-muted small">{{ a[1] }}</span>
                 {% if in_transit %}
                   <div class="mt-1">
-                    <span class="badge bg-info text-dark"
+                    <span class="badge bg-info"
                           title="已有在途采购单，默认不勾选以避免重复下单">
                       在途 {{ in_transit.purchase_nos|join('、') }}（待收 {{ in_transit.qty_remaining|fmtqty }} {{ a[3] }}）
                     </span>
@@ -312,7 +312,7 @@
             <td>
               {{ a[2] }} <span class="text-muted small">{{ a[1] }}</span>
               {% if in_transit %}
-                <span class="badge bg-info text-dark ms-1">在途 {{ in_transit.purchase_nos|join('、') }}</span>
+                <span class="badge bg-info ms-1">在途 {{ in_transit.purchase_nos|join('、') }}</span>
               {% endif %}
             </td>
             <td>{{ a[3] }}</td>
