@@ -1,0 +1,30 @@
+{# 统一空态组件宏：支持标准卡片态（默认）、表格/列表行内紧凑态（compact）与图表居中占位态（chart）。
+   仅使用本地化 Bootstrap 5 与 Bootstrap Icons，不依赖外部资源。 #}
+{% macro empty_state(icon='bi-inbox', title='', subtitle='', action_label='', action_href='', action_attrs='', variant='') -%}
+{%- set cls = 'empty-state' -%}
+{%- if variant == 'compact' -%}
+  {%- set cls = cls ~ ' empty-state--compact' -%}
+{%- elif variant == 'chart' -%}
+  {%- set cls = cls ~ ' empty-state--chart' -%}
+{%- endif -%}
+<div class="{{ cls }}" role="status">
+  <div class="empty-state-icon" aria-hidden="true">
+    <i class="bi {{ icon }}"></i>
+  </div>
+  {% if title %}
+    <div class="empty-state-title">{{ title }}</div>
+  {% endif %}
+  {% if subtitle %}
+    <p class="empty-state-subtitle">{{ subtitle }}</p>
+  {% endif %}
+  {% if action_label %}
+    <div class="empty-state-actions">
+      {% if action_href %}
+        <a class="btn btn-sm btn-outline-primary empty-state-action" href="{{ action_href }}"{% if action_attrs %} {{ action_attrs|safe }}{% endif %}>{{ action_label }}</a>
+      {% else %}
+        <button type="button" class="btn btn-sm btn-outline-primary empty-state-action"{% if action_attrs %} {{ action_attrs|safe }}{% endif %}>{{ action_label }}</button>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{%- endmacro %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_empty_state.html" import empty_state %}
 {% block title %}会员 CRM 与优惠券营销{% endblock %}
 {% block content %}
 {% set matched_count = members|length %}
@@ -125,8 +126,15 @@
               {% endfor %}
             {% else %}
               <tr>
-                <td colspan="10" class="text-center text-muted py-4">
-                  当前筛选条件下暂无匹配会员，请调整等级、活跃度或搜索关键词。
+                <td colspan="10">
+                  {{ empty_state(
+                    icon='bi-people',
+                    title='当前筛选条件下暂无匹配会员',
+                    subtitle='请调整价值等级、活跃度或搜索关键词。',
+                    action_label='重置筛选' if (filters.member_tier or filters.activity_level or filters.q) else '',
+                    action_href=url_for('manager.crm_page') if (filters.member_tier or filters.activity_level or filters.q) else '',
+                    variant='compact'
+                  ) }}
                 </td>
               </tr>
             {% endif %}
@@ -278,7 +286,16 @@
           {% endfor %}
         {% else %}
           <tr>
-            <td colspan="7" class="text-center text-muted py-4">暂无优惠券模板，请点击右上角「新建优惠券模板」。</td>
+            <td colspan="7">
+              {{ empty_state(
+                icon='bi-ticket-perforated',
+                title='暂无优惠券模板',
+                subtitle='创建一个新的优惠券模板后即可向目标会员分群批量发放。',
+                action_label='新建优惠券模板',
+                action_attrs='data-bs-toggle="modal" data-bs-target="#newTemplateModal"',
+                variant='compact'
+              ) }}
+            </td>
           </tr>
         {% endif %}
         </tbody>

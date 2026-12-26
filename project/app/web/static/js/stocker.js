@@ -34,6 +34,23 @@
     });
   });
 
+  /* ── 1a. 空态快捷切页签按钮 ────────────────────────────────────── */
+  Array.prototype.slice
+    .call(document.querySelectorAll("[data-switch-tab]"))
+    .forEach(function (trigger) {
+      trigger.addEventListener("click", function () {
+        var targetKey = trigger.getAttribute("data-switch-tab");
+        if (!targetKey) return;
+        var targetBtn = document.querySelector('#stockerTabs [data-tab="' + targetKey + '"]');
+        if (!targetBtn) return;
+        if (window.bootstrap && window.bootstrap.Tab) {
+          window.bootstrap.Tab.getOrCreateInstance(targetBtn).show();
+        } else {
+          targetBtn.click();
+        }
+      });
+    });
+
   /* ── 1b. 店长低库存预警勾选与采购单按钮联动 ─────────────────── */
   var selectAllLowStock = document.getElementById("select-all-low-stock");
   var lowStockCheckboxes = Array.prototype.slice.call(
@@ -90,11 +107,24 @@
       poFromAlertsForm.dataset.submitting = "1";
       if (generatePoBtn) {
         generatePoBtn.disabled = true;
-        generatePoBtn.textContent = "正在生成采购单…";
+        generatePoBtn.classList.add("is-loading");
+        generatePoBtn.setAttribute("aria-busy", "true");
+        generatePoBtn.textContent = "";
+        var poSpinner = document.createElement("span");
+        poSpinner.className = "btn-spinner";
+        poSpinner.setAttribute("aria-hidden", "true");
+        var poLabel = document.createElement("span");
+        poLabel.textContent = "正在生成采购单...";
+        generatePoBtn.appendChild(poSpinner);
+        generatePoBtn.appendChild(poLabel);
       }
     });
     window.addEventListener("pageshow", function () {
       delete poFromAlertsForm.dataset.submitting;
+      if (generatePoBtn) {
+        generatePoBtn.classList.remove("is-loading");
+        generatePoBtn.removeAttribute("aria-busy");
+      }
       updateSelectedPoCount();
     });
   }
@@ -157,6 +187,20 @@
 
   if (searchInput) {
     searchInput.addEventListener("input", applyInventoryFilter);
+    searchInput.addEventListener("search", applyInventoryFilter);
+  }
+
+  var inventoryResetBtn = document.querySelector("[data-inventory-reset]");
+  if (inventoryResetBtn) {
+    inventoryResetBtn.addEventListener("click", function () {
+      if (searchInput) searchInput.value = "";
+      activeFilter = "all";
+      filterButtons.forEach(function (btn) {
+        btn.classList.toggle("is-active", btn.dataset.statusFilter === "all");
+      });
+      applyInventoryFilter();
+      if (searchInput) searchInput.focus();
+    });
   }
 
   filterButtons.forEach(function (btn) {
@@ -244,19 +288,61 @@
       });
     });
 
+  var confirmOrigHtml = confirmBtn ? confirmBtn.innerHTML : "确认报损";
+  var modalDismissBtns = modalEl
+    ? Array.prototype.slice.call(modalEl.querySelectorAll('[data-bs-dismiss="modal"]'))
+    : [];
+
+  function resetLossConfirmState() {
+    if (confirmBtn) {
+      delete confirmBtn.dataset.submitting;
+      confirmBtn.disabled = false;
+      confirmBtn.classList.remove("is-loading");
+      confirmBtn.removeAttribute("aria-busy");
+      confirmBtn.innerHTML = confirmOrigHtml;
+    }
+    modalDismissBtns.forEach(function (btn) {
+      btn.disabled = false;
+    });
+  }
+
   if (confirmBtn) {
     confirmBtn.addEventListener("click", function () {
-      if (!pendingForm) return;
+      if (!pendingForm || confirmBtn.dataset.submitting === "1") return;
       var formToSubmit = pendingForm;
       pendingForm = null;
+
+      confirmBtn.dataset.submitting = "1";
+      confirmBtn.disabled = true;
+      confirmBtn.classList.add("is-loading");
+      confirmBtn.setAttribute("aria-busy", "true");
+      confirmBtn.textContent = "";
+      var spinner = document.createElement("span");
+      spinner.className = "btn-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      var label = document.createElement("span");
+      label.textContent = "提交中...";
+      confirmBtn.appendChild(spinner);
+      confirmBtn.appendChild(label);
+
+      modalDismissBtns.forEach(function (btn) {
+        btn.disabled = true;
+      });
+
       formToSubmit.dataset.confirmed = "1";
+      formToSubmit.dataset.submitting = "1";
       formToSubmit.submit();
     });
   }
 
+  window.addEventListener("pageshow", function () {
+    resetLossConfirmState();
+  });
+
   if (modalEl) {
     modalEl.addEventListener("hidden.bs.modal", function () {
       pendingForm = null;
+      resetLossConfirmState();
     });
   }
 })();

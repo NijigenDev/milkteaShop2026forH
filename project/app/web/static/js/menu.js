@@ -16,6 +16,7 @@
   var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-menu-tab]"));
   var groups = Array.prototype.slice.call(document.querySelectorAll("[data-menu-group]"));
   var searchEmpty = document.querySelector("[data-menu-empty]");
+  var searchClearBtn = document.querySelector("[data-menu-search-clear]");
 
   function setActiveTab(groupId) {
     tabs.forEach(function (tab) {
@@ -65,6 +66,14 @@
     });
   }
 
+  if (searchClearBtn && searchInput) {
+    searchClearBtn.addEventListener("click", function () {
+      searchInput.value = "";
+      applySearch();
+      searchInput.focus();
+    });
+  }
+
   tabs.forEach(function (tab) {
     tab.addEventListener("click", function () {
       var targetId = tab.getAttribute("data-menu-tab");
@@ -106,6 +115,10 @@
   var sheetCountEl = document.querySelector("[data-cart-sheet-count]");
   var sheetTotalEl = document.querySelector("[data-cart-sheet-total]");
   var submitBtns = Array.prototype.slice.call(document.querySelectorAll("[data-cart-submit]"));
+  var pageSubmitBtns = Array.prototype.slice.call(document.querySelectorAll("[data-page-submit]"));
+  var allOrderSubmitBtns = submitBtns.concat(pageSubmitBtns);
+  var isSubmittingOrder = false;
+  var hasRenderedCart = false;
   var listEl = document.querySelector("[data-cart-list]");
   var emptyEl = document.querySelector("[data-cart-empty]");
   var clearBtn = document.querySelector("[data-cart-clear]");
@@ -595,9 +608,17 @@
     return result;
   }
 
+  function triggerBadgePop(el) {
+    if (!el) return;
+    el.classList.remove("is-popping");
+    void el.offsetWidth;
+    el.classList.add("is-popping");
+  }
+
   function renderCart() {
     syncHiddenInputs();
 
+    var prevCups = lastState.cups;
     var cups = cart.reduce(function (s, line) { return s + line.qty; }, 0);
     var subtotalCents = cart.reduce(function (s, line) { return s + Math.round(lineUnitPrice(line) * line.qty * 100); }, 0);
     var couponState = evaluateCoupons(subtotalCents, cups);
@@ -613,6 +634,11 @@
     if (totalEl) totalEl.textContent = moneyCents(payableCents);
     if (sheetCountEl) sheetCountEl.textContent = cups + " 杯";
     if (sheetTotalEl) sheetTotalEl.textContent = moneyCents(payableCents);
+    if (hasRenderedCart && !restoringDraft && cups !== prevCups) {
+      triggerBadgePop(countEl);
+      triggerBadgePop(sheetCountEl);
+    }
+    hasRenderedCart = true;
     if (barSubtotalEl) {
       barSubtotalEl.hidden = couponState.discountCents === 0;
       barSubtotalEl.textContent = "原价 " + moneyCents(subtotalCents);
@@ -808,8 +834,43 @@
     });
   }
 
+  function setOrderSubmitLoading(loading) {
+    allOrderSubmitBtns.forEach(function (btn) {
+      if (loading) {
+        if (btn.dataset.menuLoading !== "1") {
+          btn.dataset.menuOrigHtml = btn.innerHTML;
+          btn.dataset.menuLoading = "1";
+        }
+        btn.disabled = true;
+        btn.classList.add("is-loading");
+        btn.setAttribute("aria-busy", "true");
+        btn.textContent = "";
+        var spinner = document.createElement("span");
+        spinner.className = "btn-spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        var label = document.createElement("span");
+        label.textContent = "提交中...";
+        btn.appendChild(spinner);
+        btn.appendChild(label);
+      } else {
+        if (btn.dataset.menuLoading === "1") {
+          btn.innerHTML = btn.dataset.menuOrigHtml || "";
+          delete btn.dataset.menuOrigHtml;
+          delete btn.dataset.menuLoading;
+        }
+        btn.classList.remove("is-loading");
+        btn.removeAttribute("aria-busy");
+        btn.disabled = false;
+      }
+    });
+  }
+
   if (orderForm) {
     orderForm.addEventListener("submit", function (e) {
+      if (isSubmittingOrder) {
+        e.preventDefault();
+        return;
+      }
       syncHiddenInputs();
       if (!cart.length || lastState.couponIneligible) {
         e.preventDefault();
@@ -819,7 +880,19 @@
             window.bootstrap.Offcanvas.getOrCreateInstance(sheet).show();
           }
         }
+        return;
       }
+      isSubmittingOrder = true;
+      orderForm.dataset.submitting = "1";
+      setOrderSubmitLoading(true);
+    });
+
+    window.addEventListener("pageshow", function () {
+      if (!isSubmittingOrder && orderForm.dataset.submitting !== "1") return;
+      isSubmittingOrder = false;
+      delete orderForm.dataset.submitting;
+      setOrderSubmitLoading(false);
+      renderCart();
     });
   }
 

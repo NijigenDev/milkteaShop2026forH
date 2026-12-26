@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_empty_state.html" import empty_state %}
 {% block title %}库管员工作台{% endblock %}
 {% block content %}
 <h4 class="mb-3">库管员工作台</h4>
@@ -134,7 +135,13 @@
       </table>
     </div>
     {% else %}
-    <p class="text-muted">没有待收货的采购明细。</p>
+    {{ empty_state(
+      icon='bi-truck',
+      title='没有待收货的采购明细',
+      subtitle='当前所有采购单均已收货入库，可在「库存与报损」查看最新结存。',
+      action_label='查看库存与报损',
+      action_attrs='data-switch-tab="inventory"'
+    ) }}
     {% endif %}
   </div>
 
@@ -322,7 +329,12 @@
       </table>
     </div>
     {% else %}
-    <p class="text-muted">所有原料都在补货点之上。</p>
+    {{ empty_state(
+      icon='bi-check-circle',
+      title='所有原料都在补货点之上',
+      subtitle='当前库存水位健康，暂无需要补货的原料。',
+      variant='compact'
+    ) }}
     {% endif %}
     {% endif %}
 
@@ -363,7 +375,14 @@
       </table>
     </div>
     {% else %}
-    <p class="text-muted">当前没有人工沽清的原料。</p>
+    {{ empty_state(
+      icon='bi-box-seam',
+      title='当前没有人工沽清的原料',
+      subtitle='如需临时停售某原料，可在「库存与报损」列表中手工沽清。',
+      action_label='前往库存列表',
+      action_attrs='data-switch-tab="inventory"',
+      variant='compact'
+    ) }}
     {% endif %}
   </div>
 
@@ -490,8 +509,17 @@
             </td>
           </tr>
         {% endfor %}
-          <tr data-inventory-empty hidden>
-            <td colspan="11" class="text-center text-muted py-4">没有符合条件的原料。</td>
+          <tr data-inventory-empty{% if ingredients %} hidden{% endif %}>
+            <td colspan="11">
+              {{ empty_state(
+                icon='bi-funnel',
+                title='没有符合条件的原料',
+                subtitle='试试更换搜索关键词，或重置状态筛选查看全部原料。',
+                action_label='重置筛选',
+                action_attrs='data-inventory-reset',
+                variant='compact'
+              ) }}
+            </td>
           </tr>
         </tbody>
       </table>
@@ -608,7 +636,14 @@
         </table>
       </div>
       {% else %}
-      <p class="text-muted mb-0">没有符合条件的库存流水记录。</p>
+      {{ empty_state(
+        icon='bi-clock-history',
+        title='没有符合条件的库存流水记录',
+        subtitle='调整原料或变动类型筛选条件后重试。',
+        action_label='重置筛选' if (cur_filters.ingredient_id or cur_filters.ledger_type) else '',
+        action_href=url_for('stocker.index', tab=active_tab, show_ledger=1) if (cur_filters.ingredient_id or cur_filters.ledger_type) else '',
+        variant='compact'
+      ) }}
       {% endif %}
     </div>
   </div>

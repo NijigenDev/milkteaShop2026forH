@@ -57,6 +57,17 @@
   --md-e1: 0 1px 2px rgba(16, 34, 28, .16), 0 1px 3px 1px rgba(16, 34, 28, .08);
   --md-e2: 0 1px 2px rgba(16, 34, 28, .16), 0 2px 6px 2px rgba(16, 34, 28, .10);
   --md-e3: 0 4px 8px 3px rgba(16, 34, 28, .10), 0 1px 3px rgba(16, 34, 28, .18);
+
+  /* 动效 Token（克制在 150ms–280ms，贴合 MD3 标准曲线） */
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 280ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -284,11 +295,12 @@ main.container {
   --bs-btn-bg: var(--md-on-surface);
   --bs-btn-border-color: var(--md-on-surface);
   --bs-btn-hover-color: var(--md-on-primary);
-  --bs-btn-hover-bg: var(--md-on-surface);
-  --bs-btn-hover-border-color: var(--md-on-surface);
+  --bs-btn-hover-bg: #24362e;
+  --bs-btn-hover-border-color: #24362e;
+  --bs-btn-focus-shadow-rgb: 20, 32, 27;
   --bs-btn-active-color: var(--md-on-primary);
-  --bs-btn-active-bg: var(--md-on-surface);
-  --bs-btn-active-border-color: var(--md-on-surface);
+  --bs-btn-active-bg: #0b1410;
+  --bs-btn-active-border-color: #0b1410;
   --bs-btn-disabled-color: var(--md-on-primary);
   --bs-btn-disabled-bg: var(--md-on-surface);
   --bs-btn-disabled-border-color: var(--md-on-surface);
@@ -706,7 +718,10 @@ hr {
   border-radius: 16px;
   box-shadow: var(--md-e1);
   cursor: pointer;
-  transition: box-shadow .18s ease, border-color .18s ease, background-color .18s ease;
+  transition: box-shadow var(--motion-fast) var(--ease-standard),
+              border-color var(--motion-fast) var(--ease-standard),
+              background-color var(--motion-fast) var(--ease-standard),
+              transform var(--motion-fast) var(--ease-standard);
 }
 
 .drink-card:hover {
@@ -854,6 +869,10 @@ hr {
   color: var(--md-on-surface);
   cursor: pointer;
   user-select: none;
+  transition: background-color var(--motion-fast) var(--ease-standard),
+              border-color var(--motion-fast) var(--ease-standard),
+              color var(--motion-fast) var(--ease-standard),
+              transform var(--motion-fast) var(--ease-standard);
 }
 
 .chip input {
@@ -948,6 +967,10 @@ hr {
 
 .fold-block[open] .fold-chevron { transform: rotate(180deg); }
 
+.fold-block[open] > :not(summary) {
+  animation: fade-in-up var(--motion-base) var(--ease-decelerate);
+}
+
 .fold-block .table-responsive { margin-top: .75rem; }
 
 /* 分节标题后面的计数小字（如「需要关注（5 个饮品）」） */
@@ -1000,6 +1023,10 @@ body.has-cart-bar {
   background-color: var(--md-surface);
   border-top: 1px solid var(--md-outline-variant);
   box-shadow: 0 -6px 20px rgba(16, 34, 28, .10);
+  transition: transform var(--motion-base) var(--ease-decelerate),
+              opacity var(--motion-base) var(--ease-decelerate),
+              box-shadow var(--motion-base) var(--ease-standard);
+  animation: fade-in-up var(--motion-base) var(--ease-decelerate);
 }
 
 .cart-bar-summary {
@@ -1092,7 +1119,7 @@ body.has-cart-bar {
 }
 
 .cart-empty {
-  padding: 2rem 0 2.5rem;
+  padding: .75rem 0 1rem;
   text-align: center;
   font-size: .875rem;
   color: var(--md-on-surface-variant);
@@ -1348,11 +1375,6 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
   margin-bottom: 1.5rem;
 }
 
-.menu-group {
-  scroll-margin-top: 5.5rem;
-  margin-bottom: 1.5rem;
-}
-
 .menu-section {
   margin: .5rem 0 .75rem;
   font-size: .875rem;
@@ -1362,11 +1384,7 @@ main a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):hover {
 }
 
 .menu-search-empty {
-  margin: 2rem 0;
-  padding: 2rem 1rem;
-  text-align: center;
-  font-size: .9375rem;
-  color: var(--md-on-surface-variant);
+  margin: 1.5rem 0;
   background-color: var(--md-surface);
   border: 1px dashed var(--md-outline);
   border-radius: 16px;
@@ -2437,3 +2455,202 @@ flex-wrap: wrap;
 .readiness-banner.is-warning { background-color: var(--md-warning-container); color: var(--md-on-warning-container); }
 .drawer-error-banner { align-items: flex-start; background-color: var(--md-error-container); color: var(--md-on-error-container); }
 .drawer-actions-row { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; }
+
+/* ==========================================================================
+   统一空态组件、全链路加载指示器、骨架屏与可访问微动效体系
+   ========================================================================== */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes badge-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------- 统一空态组件 ---------- */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem 1.25rem;
+  border-radius: 16px;
+  background-color: var(--md-surface);
+  border: 1px dashed var(--md-outline);
+  animation: fade-in-up var(--motion-base) var(--ease-decelerate);
+}
+
+.empty-state--compact {
+  padding: 1.25rem 1rem;
+  border: 0;
+  background-color: transparent;
+  border-radius: 12px;
+}
+
+.chart-empty-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-state--chart {
+  width: 100%;
+  height: 100%;
+  padding: 1.5rem 1rem;
+  border-radius: 12px;
+  border: 1px dashed var(--md-outline-variant);
+  background-color: var(--md-surface-dim);
+}
+
+.empty-state-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: .75rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--md-surface-variant);
+  color: var(--md-primary);
+  font-size: 1.35rem;
+}
+
+.empty-state--compact .empty-state-icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: .55rem;
+  font-size: 1.15rem;
+}
+
+.empty-state-title {
+  font-size: .9375rem;
+  font-weight: 500;
+  color: var(--md-on-surface);
+  line-height: 1.4;
+}
+
+.empty-state-subtitle {
+  margin: .3rem 0 0;
+  max-width: 30rem;
+  font-size: .8125rem;
+  color: var(--md-on-surface-variant);
+  line-height: 1.5;
+}
+
+.empty-state-actions {
+  margin-top: .85rem;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+}
+
+/* ---------- 按钮加载态与旋转指示器 ---------- */
+.btn.is-loading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  cursor: wait;
+}
+
+.btn-spinner {
+  display: inline-block;
+  width: .9em;
+  height: .9em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: spin 0.72s linear infinite;
+}
+
+/* ---------- 配方抽屉骨架屏占位 ---------- */
+.skeleton-row td {
+  padding-top: .55rem;
+  padding-bottom: .55rem;
+}
+
+.skeleton-bar {
+  display: inline-block;
+  height: .85rem;
+  min-width: 1.75rem;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--md-surface-dim) 25%,
+    var(--md-surface-variant) 50%,
+    var(--md-surface-dim) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.35s var(--ease-standard) infinite;
+}
+
+/* ---------- 购物车数量微弹反馈 ---------- */
+.cart-bar-count.is-popping {
+  animation: badge-pop var(--motion-base) var(--ease-decelerate);
+}
+
+/* ---------- 全局无障碍：减弱动态效果降级 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .btn:active,
+  .drink-card:active {
+    transform: none !important;
+  }
+
+  .btn-spinner {
+    animation-duration: 1.8s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  .skeleton-bar {
+    animation: none !important;
+    background: var(--md-surface-variant);
+  }
+}
