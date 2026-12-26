@@ -57,6 +57,11 @@
   --md-e1: 0 1px 2px rgba(16, 34, 28, .16), 0 1px 3px 1px rgba(16, 34, 28, .08);
   --md-e2: 0 1px 2px rgba(16, 34, 28, .16), 0 2px 6px 2px rgba(16, 34, 28, .10);
   --md-e3: 0 4px 8px 3px rgba(16, 34, 28, .10), 0 1px 3px rgba(16, 34, 28, .18);
+
+  /* 统一表面容器圆角阶梯：主卡片 16px / 内嵌子容器 12px / 模态弹窗 24px */
+  --md-radius-card: 16px;
+  --md-radius-sub: 12px;
+  --md-radius-modal: 24px;
 }
 
 body {
@@ -154,13 +159,28 @@ main.container {
   font-size: .8125rem;
 }
 
-/* ---------- 卡片 ---------- */
+/* ---------- 卡片与表面容器阶梯 ---------- */
 .card {
   background-color: var(--md-surface);
   border: 1px solid var(--md-outline-variant);
-  border-radius: 16px;
+  border-radius: var(--md-radius-card);
   box-shadow: var(--md-e1);
   overflow: hidden;
+}
+
+.surface-card {
+  background-color: var(--md-surface);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-radius-card);
+  box-shadow: var(--md-e1);
+  overflow: hidden;
+}
+
+.surface-sub {
+  background-color: var(--md-surface-dim);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-radius-sub);
+  box-shadow: none;
 }
 
 .shadow-sm {
@@ -304,13 +324,34 @@ main.container {
   line-height: 1;
 }
 
-/* ---------- 表格（表面卡片 + 无竖线 + 小写字距表头） ---------- */
+/* ---------- 表格（与表面容器解耦 + 无竖线 + 按列控制换行） ---------- */
 .table-responsive {
-  background-color: var(--md-surface);
-  border: 1px solid var(--md-outline-variant);
-  border-radius: 16px;
-  box-shadow: var(--md-e1);
-  overflow: auto;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-responsive.surface-card {
+  overflow-x: auto;
+}
+
+.table-flush {
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.card-body > .table-flush:last-child {
+  margin-left: -1.5rem;
+  margin-right: -1.5rem;
+  margin-bottom: -1.25rem;
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.crm-panel .card-body > .table-flush:last-child {
+  margin-left: -1.25rem;
+  margin-right: -1.25rem;
+  margin-bottom: -1.15rem;
 }
 
 .table {
@@ -357,8 +398,27 @@ main.container {
   font-size: .875rem;
 }
 
-.table > tbody > tr > * {
+.cell-nowrap {
   white-space: nowrap;
+}
+
+.cell-wrap {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.table-cell-title {
+  font-weight: 500;
+  color: var(--md-on-surface);
+  line-height: 1.35;
+}
+
+.table-cell-sub {
+  margin-top: .125rem;
+  font-size: .75rem;
+  color: var(--md-on-surface-variant);
+  line-height: 1.3;
 }
 
 /* 表格里的紧凑控件不再撑高行 */
@@ -774,10 +834,10 @@ hr {
   font-size: .95rem;
 }
 
-/* ----- 二级菜单对话框 ----- */
+/* ----- 全站统一弹窗表面（24px 圆角 + 三级阴影） ----- */
 .drink-modal {
   border: 0;
-  border-radius: 24px;
+  border-radius: var(--md-radius-modal);
   background-color: var(--md-surface);
   box-shadow: var(--md-e3);
 }
@@ -1819,8 +1879,33 @@ flex-wrap: wrap;
   font-size: .9rem;
 }
 
+.loss-summary-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .8rem 1rem;
+  border-radius: var(--md-radius-sub);
+  background-color: var(--md-surface-dim);
+  border: 1px solid var(--md-outline-variant);
+}
+
+.loss-preview-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: .75rem;
+  margin-top: .75rem;
+  border-top: 1px solid var(--md-outline-variant);
+  font-size: .875rem;
+}
+
+.loss-preview-value {
+  color: var(--md-primary);
+}
+
 .stocker-inventory-table > :not(caption) > * > * {
-  padding: .5rem .55rem;
+  padding: .65rem .85rem;
 }
 
 .btn-danger {
@@ -1891,15 +1976,15 @@ flex-wrap: wrap;
 
 .crm-inner-table {
   box-shadow: none;
-  border-radius: 12px;
+  border-radius: 0;
 }
 
 .crm-inner-table .table > :not(caption) > * > * {
-  padding: .55rem .7rem;
+  padding: .55rem .8rem;
 }
 
 .crm-member-table .table > :not(caption) > * > * {
-  padding: .48rem .42rem;
+  padding: .55rem .65rem;
   font-size: .8125rem;
 }
 
@@ -1918,7 +2003,7 @@ flex-wrap: wrap;
   align-items: center;
   gap: .5rem;
   padding: .65rem .85rem;
-  border-radius: 10px;
+  border-radius: var(--md-radius-sub);
   background-color: var(--md-secondary-container);
   color: var(--md-on-primary-container);
   font-size: .875rem;
@@ -2031,12 +2116,10 @@ flex-wrap: wrap;
 }
 
 /* ===== 店长工作台：商品档案卡片与一体化商品/配方侧滑抽屉 ===== */
-.tabular-nums { font-variant-numeric: tabular-nums; }
-
 .manager-archive-card {
   background-color: var(--md-surface);
   border: 1px solid var(--md-outline-variant);
-  border-radius: 16px;
+  border-radius: var(--md-radius-card);
   box-shadow: var(--md-e1);
   overflow: hidden;
 }
@@ -2346,7 +2429,7 @@ flex-wrap: wrap;
 /* --- 行内原料编辑器与糖度梯度 --- */
 .recipe-editor-card {
   border: 1px solid var(--md-outline-variant);
-  border-radius: 12px;
+  border-radius: var(--md-radius-sub);
   overflow: hidden;
   background-color: var(--md-surface);
 }
@@ -2388,7 +2471,7 @@ flex-wrap: wrap;
 
 .sugar-collapse-card {
   margin-top: .75rem;
-  border-radius: 10px;
+  border-radius: var(--md-radius-sub);
   background-color: var(--md-surface-dim);
   border: 1px solid var(--md-outline-variant);
   padding: .6rem .8rem;
@@ -2429,7 +2512,7 @@ flex-wrap: wrap;
   align-items: center;
   gap: .45rem;
   padding: .5rem .75rem;
-  border-radius: 10px;
+  border-radius: var(--md-radius-sub);
   font-size: .8rem;
   font-weight: 500;
 }

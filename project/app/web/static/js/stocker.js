@@ -169,94 +169,151 @@
     });
   });
 
-  /* ── 3. 报损二次确认弹窗 ──────────────────────────────────────── */
+  /* ── 3. 报损录入与确认弹窗 ────────────────────────────────────── */
   var modalEl = document.getElementById("lossConfirmModal");
+  var lossForm = document.getElementById("lossModalForm");
+  var ingredientIdInput = modalEl ? modalEl.querySelector("[data-loss-ingredient-id]") : null;
+  var qtyInput = modalEl ? modalEl.querySelector("[data-loss-qty]") : null;
+  var unitEl = modalEl ? modalEl.querySelector("[data-loss-unit]") : null;
+  var qtyErrorEl = modalEl ? modalEl.querySelector("[data-loss-qty-error]") : null;
+  var remarkInput = modalEl ? modalEl.querySelector("[data-loss-remark]") : null;
   var confirmBtn = modalEl ? modalEl.querySelector("[data-loss-confirm]") : null;
-  var pendingForm = null;
 
   var fieldIngredient = modalEl ? modalEl.querySelector("[data-confirm-ingredient]") : null;
   var fieldBefore = modalEl ? modalEl.querySelector("[data-confirm-before]") : null;
-  var fieldQty = modalEl ? modalEl.querySelector("[data-confirm-qty]") : null;
   var fieldAfter = modalEl ? modalEl.querySelector("[data-confirm-after]") : null;
-  var fieldRemark = modalEl ? modalEl.querySelector("[data-confirm-remark]") : null;
+
+  var activeOnHand = 0;
+  var activeUnit = "";
+
+  function updateLossPreview() {
+    if (!qtyInput || !fieldAfter) return;
+    var raw = qtyInput.value.trim();
+    qtyInput.setCustomValidity("");
+    if (qtyErrorEl) {
+      qtyErrorEl.textContent = "";
+      qtyErrorEl.classList.add("d-none");
+    }
+
+    if (!raw) {
+      fieldAfter.textContent = formatQty(activeOnHand) + " " + activeUnit;
+      fieldAfter.classList.remove("text-danger");
+      fieldAfter.classList.add("loss-preview-value");
+      return;
+    }
+
+    var qtyVal = parseFloat(raw);
+    if (isNaN(qtyVal) || qtyVal <= 0) {
+      qtyInput.setCustomValidity("报损数量必须大于 0");
+      fieldAfter.textContent = formatQty(activeOnHand) + " " + activeUnit;
+      fieldAfter.classList.remove("text-danger");
+      fieldAfter.classList.add("loss-preview-value");
+      return;
+    }
+
+    if (qtyVal > activeOnHand) {
+      var msg = "报损数量不能超过当前结存（" + formatQty(activeOnHand) + " " + activeUnit + "）";
+      qtyInput.setCustomValidity(msg);
+      if (qtyErrorEl) {
+        qtyErrorEl.textContent = msg;
+        qtyErrorEl.classList.remove("d-none");
+      }
+      fieldAfter.textContent = "超出当前结存";
+      fieldAfter.classList.remove("loss-preview-value");
+      fieldAfter.classList.add("text-danger");
+      return;
+    }
+
+    var afterVal = Math.max(0, activeOnHand - qtyVal);
+    fieldAfter.textContent = formatQty(afterVal) + " " + activeUnit;
+    fieldAfter.classList.remove("text-danger");
+    fieldAfter.classList.add("loss-preview-value");
+  }
 
   Array.prototype.slice
-    .call(document.querySelectorAll("form[data-loss-form]"))
-    .forEach(function (form) {
-      var remarkInput = form.querySelector('input[name="remark"]');
-      if (remarkInput) {
-        remarkInput.addEventListener("input", function () {
-          remarkInput.setCustomValidity("");
-        });
-      }
-
-      form.addEventListener("submit", function (event) {
-        if (form.dataset.confirmed === "1") {
-          delete form.dataset.confirmed;
+    .call(document.querySelectorAll("[data-loss-trigger]"))
+    .forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (!modalEl || !lossForm || !window.bootstrap || !window.bootstrap.Modal) {
           return;
         }
+        var id = btn.dataset.ingredientId || "";
+        var name = btn.dataset.ingredientName || "";
+        var code = btn.dataset.ingredientCode || "";
+        activeUnit = btn.dataset.unit || "";
+        activeOnHand = parseFloat(btn.dataset.onHand || "0") || 0;
 
-        if (remarkInput) {
-          if (!remarkInput.value.trim()) {
-            remarkInput.setCustomValidity("请填写报损原因");
-          } else {
-            remarkInput.setCustomValidity("");
-          }
-        }
-
-        if (!form.reportValidity()) {
-          event.preventDefault();
-          return;
-        }
-
-        if (!modalEl || !window.bootstrap || !window.bootstrap.Modal) {
-          return;
-        }
-
-        event.preventDefault();
-        var qtyInput = form.querySelector('input[name="qty"]');
-        var qtyVal = parseFloat(qtyInput ? qtyInput.value : "0");
-        var onHandVal = parseFloat(form.dataset.onHand || "0");
-        var unit = form.dataset.unit || "";
-        var name = form.dataset.ingredientName || "";
-        var code = form.dataset.ingredientCode || "";
-        var remark = remarkInput ? remarkInput.value.trim() : "";
-        var afterVal = Math.max(0, onHandVal - qtyVal);
-
+        if (ingredientIdInput) ingredientIdInput.value = id;
         if (fieldIngredient) {
-          fieldIngredient.textContent = code ? name + "（" + code + "）" : name;
+          fieldIngredient.textContent = code ? name + " · " + code : name;
         }
         if (fieldBefore) {
-          fieldBefore.textContent = formatQty(onHandVal) + " " + unit;
+          fieldBefore.textContent = formatQty(activeOnHand) + " " + activeUnit;
         }
-        if (fieldQty) {
-          fieldQty.textContent = "−" + formatQty(qtyVal) + " " + unit;
+        if (unitEl) {
+          unitEl.textContent = activeUnit || "—";
         }
-        if (fieldAfter) {
-          fieldAfter.textContent = formatQty(afterVal) + " " + unit;
+        if (qtyInput) {
+          qtyInput.value = "";
+          qtyInput.max = formatQty(activeOnHand);
+          qtyInput.setCustomValidity("");
         }
-        if (fieldRemark) {
-          fieldRemark.textContent = remark;
+        if (remarkInput) {
+          remarkInput.value = "";
+          remarkInput.setCustomValidity("");
         }
+        if (confirmBtn) {
+          confirmBtn.disabled = false;
+        }
+        delete lossForm.dataset.submitting;
+        updateLossPreview();
 
-        pendingForm = form;
         window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
       });
     });
 
-  if (confirmBtn) {
-    confirmBtn.addEventListener("click", function () {
-      if (!pendingForm) return;
-      var formToSubmit = pendingForm;
-      pendingForm = null;
-      formToSubmit.dataset.confirmed = "1";
-      formToSubmit.submit();
+  if (qtyInput) {
+    qtyInput.addEventListener("input", updateLossPreview);
+  }
+
+  if (remarkInput) {
+    remarkInput.addEventListener("input", function () {
+      remarkInput.setCustomValidity("");
+    });
+  }
+
+  if (lossForm) {
+    lossForm.addEventListener("submit", function (event) {
+      if (lossForm.dataset.submitting === "1") {
+        event.preventDefault();
+        return;
+      }
+      updateLossPreview();
+      if (remarkInput) {
+        if (!remarkInput.value.trim()) {
+          remarkInput.setCustomValidity("请填写报损原因");
+        } else {
+          remarkInput.setCustomValidity("");
+        }
+      }
+      if (typeof lossForm.reportValidity === "function" && !lossForm.reportValidity()) {
+        event.preventDefault();
+        return;
+      }
+      lossForm.dataset.submitting = "1";
+      if (confirmBtn) {
+        confirmBtn.disabled = true;
+      }
     });
   }
 
   if (modalEl) {
+    modalEl.addEventListener("shown.bs.modal", function () {
+      if (qtyInput) qtyInput.focus();
+    });
     modalEl.addEventListener("hidden.bs.modal", function () {
-      pendingForm = null;
+      if (lossForm) delete lossForm.dataset.submitting;
+      if (confirmBtn) confirmBtn.disabled = false;
     });
   }
 })();

@@ -110,6 +110,22 @@ _ORDER_STATUS_HINT = {
     "READY": "做好了，可以取餐",
 }
 
+PAY_STATUS_LABEL = {
+    "SUCCESS": "已支付",
+    "FAILED": "支付失败",
+    "PENDING": "待支付",
+    "UNPAID": "待支付",
+    "REFUNDED": "已退款",
+}
+
+_PAY_STATUS_TONE = {
+    "SUCCESS": "success",
+    "FAILED": "danger",
+    "PENDING": "warning",
+    "UNPAID": "warning",
+    "REFUNDED": "secondary",
+}
+
 
 def _fmt_time(value) -> str:
     """DATETIME2 直接 str() 会带 7 位小数秒，页面上没意义，统一截到分钟。"""
@@ -128,6 +144,7 @@ def _order_views(rows: list) -> list:
         (order_id, order_no, business_date, pickup_no, amount_due,
          discount_amount, amount_paid, pay_status, order_status, order_time) = row
         discount = discount_amount or 0
+        pay_key = (pay_status or "").upper() if pay_status else ""
         views.append({
             "order_id": order_id,
             "order_no": order_no,
@@ -138,6 +155,8 @@ def _order_views(rows: list) -> list:
             "original_amount": (amount_due or 0) + discount,
             "amount_paid": amount_paid,
             "pay_status": pay_status,
+            "pay_status_label": PAY_STATUS_LABEL.get(pay_key, "待支付" if not pay_key else pay_status),
+            "pay_status_tone": _PAY_STATUS_TONE.get(pay_key, "warning" if not pay_key else "secondary"),
             "status": order_status,
             "status_label": ORDER_STATUS_LABEL.get(order_status, order_status),
             "status_tone": _ORDER_STATUS_TONE.get(order_status, "secondary"),
