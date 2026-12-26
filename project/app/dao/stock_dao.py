@@ -33,6 +33,18 @@ def get_ingredient(s, ingredient_id: int):
     return rows[0] if rows else None
 
 
+def get_ingredient_for_update(s, ingredient_id: int):
+    """加行级更新锁读取原料结存，避免实盘盘点计算 delta 时的 TOCTOU 丢更新。"""
+    rows = s.query(
+        "SELECT ingredient_id, ingredient_code, ingredient_name, unit, spec, "
+        "       qty_on_hand, reorder_point, target_level, moving_avg_cost, "
+        "       is_sold_out, is_active "
+        "  FROM tbl_ingredient WITH (UPDLOCK, ROWLOCK) WHERE ingredient_id = ?",
+        (ingredient_id,),
+    )
+    return rows[0] if rows else None
+
+
 def list_alerts(s) -> list:
     """低于补货点的原料（建议进货量来自 ``dbo.fn_replenish_qty``）。
 

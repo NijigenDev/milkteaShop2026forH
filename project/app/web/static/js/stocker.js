@@ -396,4 +396,419 @@
       resetLossConfirmState();
     });
   }
+
+  /* ── 4. 实盘盘点：实时盈亏计算、筛选、清空与批量确认弹窗 ──────── */
+  var stocktakeForm = document.getElementById("stocktakeForm");
+  if (stocktakeForm) {
+    var stSearchInput = document.getElementById("stocktake-search");
+    var stDiffOnly = document.getElementById("stocktake-diff-only");
+    var stStatFilled = document.getElementById("stocktake-stat-filled");
+    var stStatVariance = document.getElementById("stocktake-stat-variance");
+    var stStatCost = document.getElementById("stocktake-stat-cost");
+    var stDefaultRemark = document.getElementById("stocktake-default-remark");
+    var stClearBtn = document.getElementById("stocktake-clear-btn");
+    var stReviewBtn = document.getElementById("stocktake-review-btn");
+    var stInlineAlert = document.getElementById("stocktake-inline-alert");
+    var stInlineAlertText = stInlineAlert
+      ? stInlineAlert.querySelector("[data-stocktake-alert-text]")
+      : null;
+    var stInlineAlertClose = stInlineAlert
+      ? stInlineAlert.querySelector("[data-stocktake-alert-close]")
+      : null;
+    var stRows = Array.prototype.slice.call(
+      stocktakeForm.querySelectorAll("tr[data-stocktake-row]")
+    );
+    var stEmptyRow = stocktakeForm.querySelector("[data-stocktake-empty]");
+
+    var stModalEl = document.getElementById("stocktakeConfirmModal");
+    var stModalSummary = stModalEl
+      ? stModalEl.querySelector("[data-stocktake-modal-summary]")
+      : null;
+    var stModalBody = stModalEl
+      ? stModalEl.querySelector("[data-stocktake-confirm-body]")
+      : null;
+    var stConfirmBtn = stModalEl
+      ? stModalEl.querySelector("[data-stocktake-confirm]")
+      : null;
+
+    var ST_PREFIX = "[实盘盘点]";
+
+    function showStAlert(msg) {
+      if (!stInlineAlert || !stInlineAlertText) return;
+      stInlineAlertText.textContent = msg;
+      stInlineAlert.classList.remove("d-none");
+    }
+
+    function hideStAlert() {
+      if (!stInlineAlert) return;
+      stInlineAlert.classList.add("d-none");
+    }
+
+    if (stInlineAlertClose) {
+      stInlineAlertClose.addEventListener("click", hideStAlert);
+    }
+
+    function hasMoreThanThreeDecimals(rawText) {
+      var dot = rawText.indexOf(".");
+      if (dot === -1) return false;
+      var frac = rawText.slice(dot + 1).replace(/0+$/, "");
+      return frac.length > 3;
+    }
+
+    function mergeStocktakeRemark(defaultText, rowText) {
+      var base = (defaultText || "").trim();
+      var detail = (rowText || "").trim();
+      var body = base && detail ? base + "；" + detail : detail || base;
+      if (!body) return "";
+      return body.indexOf(ST_PREFIX) === 0 ? body : ST_PREFIX + " " + body;
+    }
+
+    function formatSignedCost(val) {
+      var rounded = Math.round(val * 100) / 100;
+      if (rounded > 0.0001) return "+¥" + rounded.toFixed(2);
+      if (rounded < -0.0001) return "−¥" + Math.abs(rounded).toFixed(2);
+      return "¥0.00";
+    }
+
+    function applyStocktakeFilters() {
+      var query = stSearchInput ? stSearchInput.value.trim().toLowerCase() : "";
+      var diffOnly = !!(stDiffOnly && stDiffOnly.checked);
+      var visible = 0;
+
+      stRows.forEach(function (row) {
+        var haystack = row.dataset.search || "";
+        var matchSearch = !query || haystack.indexOf(query) !== -1;
+        var matchDiff = !diffOnly || row.dataset.hasDiff === "true";
+        var show = matchSearch && matchDiff;
+        row.hidden = !show;
+        if (show) visible += 1;
+      });
+
+      if (stEmptyRow) stEmptyRow.hidden = visible > 0;
+    }
+
+    function recalculateStocktake() {
+      var filledCount = 0;
+      var surplusCount = 0;
+      var deficitCount = 0;
+      var totalImpact = 0;
+
+      stRows.forEach(function (row) {
+        if (row.dataset.disabled === "true") return;
+        var input = row.querySelector("[data-stocktake-actual]");
+        var diffCell = row.querySelector("[data-stocktake-diff]");
+        var impactCell = row.querySelector("[data-stocktake-impact]");
+        if (!input || !diffCell || !impactCell) return;
+
+        var rawVal = input.value.trim();
+        var bookVal = parseFloat(row.dataset.book || "0");
+        var unitCost = parseFloat(row.dataset.cost || "0");
+        var unit = row.dataset.unit || "";
+
+        diffCell.classList.remove("stocktake-val-surplus", "stocktake-val-deficit", "text-muted");
+        impactCell.classList.remove("stocktake-val-surplus", "stocktake-val-deficit", "text-muted");
+
+        if (rawVal === "" || isNaN(parseFloat(rawVal))) {
+          diffCell.textContent = "-";
+          diffCell.classList.add("text-muted");
+          impactCell.textContent = "-";
+          impactCell.classList.add("text-muted");
+          row.dataset.hasDiff = "false";
+          return;
+        }
+
+        var actualVal = parseFloat(rawVal);
+        if (actualVal < 0) {
+          diffCell.textContent = "无效";
+          diffCell.classList.add("stocktake-val-deficit");
+          impactCell.textContent = "-";
+          impactCell.classList.add("text-muted");
+          row.dataset.hasDiff = "false";
+          return;
+        }
+
+        filledCount += 1;
+        var diff = Math.round((actualVal - bookVal) * 1000) / 1000;
+        var impact = diff * unitCost;
+        totalImpact += impact;
+
+        if (diff > 0) {
+          surplusCount += 1;
+          row.dataset.hasDiff = "true";
+          diffCell.textContent = "+" + formatQty(diff) + " " + unit;
+          diffCell.classList.add("stocktake-val-surplus");
+          impactCell.textContent = formatSignedCost(impact);
+          impactCell.classList.add("stocktake-val-surplus");
+        } else if (diff < 0) {
+          deficitCount += 1;
+          row.dataset.hasDiff = "true";
+          diffCell.textContent = "−" + formatQty(Math.abs(diff)) + " " + unit;
+          diffCell.classList.add("stocktake-val-deficit");
+          impactCell.textContent = formatSignedCost(impact);
+          impactCell.classList.add("stocktake-val-deficit");
+        } else {
+          row.dataset.hasDiff = "false";
+          diffCell.textContent = "0 " + unit;
+          diffCell.classList.add("text-muted");
+          impactCell.textContent = "¥0.00";
+          impactCell.classList.add("text-muted");
+        }
+      });
+
+      if (stStatFilled) {
+        stStatFilled.textContent = "已填 " + filledCount + " 项";
+      }
+      if (stStatVariance) {
+        stStatVariance.textContent =
+          "盘盈 " + surplusCount + " 项 / 盘亏 " + deficitCount + " 项";
+      }
+      if (stStatCost) {
+        stStatCost.classList.remove(
+          "stocktake-pill-neutral",
+          "stocktake-pill-surplus",
+          "stocktake-pill-deficit"
+        );
+        var roundedTotal = Math.round(totalImpact * 100) / 100;
+        if (roundedTotal > 0.0001) {
+          stStatCost.textContent = "估算成本净影响 +¥" + roundedTotal.toFixed(2);
+          stStatCost.classList.add("stocktake-pill-surplus");
+        } else if (roundedTotal < -0.0001) {
+          stStatCost.textContent = "估算成本净影响 −¥" + Math.abs(roundedTotal).toFixed(2);
+          stStatCost.classList.add("stocktake-pill-deficit");
+        } else {
+          stStatCost.textContent = "估算成本净影响 ¥0.00";
+          stStatCost.classList.add("stocktake-pill-neutral");
+        }
+      }
+
+      applyStocktakeFilters();
+    }
+
+    stRows.forEach(function (row) {
+      if (row.dataset.disabled === "true") return;
+      var input = row.querySelector("[data-stocktake-actual]");
+      var remarkInput = row.querySelector("[data-stocktake-remark]");
+      if (input) {
+        input.addEventListener("input", function () {
+          hideStAlert();
+          recalculateStocktake();
+        });
+      }
+      if (remarkInput) {
+        remarkInput.addEventListener("input", hideStAlert);
+      }
+    });
+
+    if (stDefaultRemark) {
+      stDefaultRemark.addEventListener("input", hideStAlert);
+    }
+    if (stSearchInput) {
+      stSearchInput.addEventListener("input", applyStocktakeFilters);
+    }
+    if (stDiffOnly) {
+      stDiffOnly.addEventListener("change", applyStocktakeFilters);
+    }
+
+    if (stClearBtn) {
+      stClearBtn.addEventListener("click", function () {
+        stRows.forEach(function (row) {
+          if (row.dataset.disabled === "true") return;
+          var input = row.querySelector("[data-stocktake-actual]");
+          var remarkInput = row.querySelector("[data-stocktake-remark]");
+          if (input) input.value = "";
+          if (remarkInput) remarkInput.value = "";
+        });
+        hideStAlert();
+        recalculateStocktake();
+      });
+    }
+
+    if (stReviewBtn) {
+      stReviewBtn.addEventListener("click", function () {
+        hideStAlert();
+        var defaultRemarkVal = stDefaultRemark ? stDefaultRemark.value.trim() : "";
+        var varianceItems = [];
+        var surplusCount = 0;
+        var deficitCount = 0;
+        var totalImpact = 0;
+
+        for (var idx = 0; idx < stRows.length; idx += 1) {
+          var row = stRows[idx];
+          if (row.dataset.disabled === "true") continue;
+          var input = row.querySelector("[data-stocktake-actual]");
+          if (!input) continue;
+          var rawVal = input.value.trim();
+          if (rawVal === "") continue;
+
+          var name = row.dataset.name || "";
+          var code = row.dataset.code || "";
+          var unit = row.dataset.unit || "";
+          var actualVal = parseFloat(rawVal);
+
+          if (isNaN(actualVal) || actualVal < 0) {
+            showStAlert("原料「" + name + "（" + code + "）」的实盘数量不能小于 0。");
+            return;
+          }
+          if (hasMoreThanThreeDecimals(rawVal)) {
+            showStAlert("原料「" + name + "（" + code + "）」的实盘数量最多保留 3 位小数。");
+            return;
+          }
+
+          var bookVal = parseFloat(row.dataset.book || "0");
+          var unitCost = parseFloat(row.dataset.cost || "0");
+          var diff = Math.round((actualVal - bookVal) * 1000) / 1000;
+          if (diff === 0) continue;
+
+          var remarkInput = row.querySelector("[data-stocktake-remark]");
+          var rowRemarkVal = remarkInput ? remarkInput.value.trim() : "";
+          var mergedRemark = mergeStocktakeRemark(defaultRemarkVal, rowRemarkVal);
+          if (!mergedRemark) {
+            showStAlert(
+              "请填写统一盘点说明，或为有差异的原料「" + name + "」填写行级备注。"
+            );
+            if (stDefaultRemark) stDefaultRemark.focus();
+            return;
+          }
+          if (mergedRemark.length > 200) {
+            showStAlert("原料「" + name + "」的盘点原因（含前缀）不能超过 200 个字符。");
+            return;
+          }
+
+          var impact = diff * unitCost;
+          totalImpact += impact;
+          if (diff > 0) surplusCount += 1;
+          else deficitCount += 1;
+
+          varianceItems.push({
+            code: code,
+            name: name,
+            unit: unit,
+            bookVal: bookVal,
+            actualVal: actualVal,
+            diff: diff,
+            ledgerType: diff > 0 ? "PURCHASE_IN" : "LOSS",
+            impact: impact,
+            remark: mergedRemark
+          });
+        }
+
+        if (varianceItems.length === 0) {
+          showStAlert("暂无差异项需要提交，请先录入与账面结存不同的实盘数量。");
+          return;
+        }
+
+        if (!stModalEl || !stModalBody || !window.bootstrap || !window.bootstrap.Modal) {
+          stocktakeForm.submit();
+          return;
+        }
+
+        if (stModalSummary) {
+          stModalSummary.textContent = "";
+          var s1 = document.createElement("span");
+          s1.className = "stocktake-pill stocktake-pill-neutral tabular-nums";
+          s1.textContent = "共 " + varianceItems.length + " 项差异";
+          var s2 = document.createElement("span");
+          s2.className = "stocktake-pill stocktake-pill-surplus tabular-nums";
+          s2.textContent = "盘盈 " + surplusCount + " 项 / 盘亏 " + deficitCount + " 项";
+          var s3 = document.createElement("span");
+          var roundedNet = Math.round(totalImpact * 100) / 100;
+          s3.className =
+            "stocktake-pill tabular-nums fw-semibold " +
+            (roundedNet > 0.0001
+              ? "stocktake-pill-surplus"
+              : roundedNet < -0.0001
+              ? "stocktake-pill-deficit"
+              : "stocktake-pill-neutral");
+          s3.textContent = "估算成本净影响 " + formatSignedCost(roundedNet);
+          stModalSummary.appendChild(s1);
+          stModalSummary.appendChild(s2);
+          stModalSummary.appendChild(s3);
+        }
+
+        stModalBody.textContent = "";
+        varianceItems.forEach(function (item) {
+          var tr = document.createElement("tr");
+
+          var tdName = document.createElement("td");
+          tdName.className = "text-nowrap";
+          var nameSpan = document.createElement("span");
+          nameSpan.className = "fw-medium";
+          nameSpan.textContent = item.name + " ";
+          var codeEl = document.createElement("code");
+          codeEl.className = "small";
+          codeEl.textContent = item.code;
+          tdName.appendChild(nameSpan);
+          tdName.appendChild(codeEl);
+          tr.appendChild(tdName);
+
+          var tdBook = document.createElement("td");
+          tdBook.className = "text-end tabular-nums text-nowrap";
+          tdBook.textContent = formatQty(item.bookVal) + " " + item.unit;
+          tr.appendChild(tdBook);
+
+          var tdActual = document.createElement("td");
+          tdActual.className = "text-end tabular-nums text-nowrap";
+          tdActual.textContent = formatQty(item.actualVal) + " " + item.unit;
+          tr.appendChild(tdActual);
+
+          var tdDiff = document.createElement("td");
+          tdDiff.className =
+            "text-end tabular-nums fw-medium text-nowrap " +
+            (item.diff > 0 ? "stocktake-val-surplus" : "stocktake-val-deficit");
+          tdDiff.textContent =
+            (item.diff > 0
+              ? "+" + formatQty(item.diff)
+              : "−" + formatQty(Math.abs(item.diff))) +
+            " " +
+            item.unit;
+          tr.appendChild(tdDiff);
+
+          var tdDir = document.createElement("td");
+          tdDir.className = "text-nowrap";
+          var badge = document.createElement("span");
+          badge.className =
+            "badge " +
+            (item.ledgerType === "PURCHASE_IN"
+              ? "ledger-badge-purchase_in"
+              : "ledger-badge-loss");
+          badge.textContent = item.ledgerType;
+          tdDir.appendChild(badge);
+          tr.appendChild(tdDir);
+
+          var tdImpact = document.createElement("td");
+          tdImpact.className =
+            "text-end tabular-nums fw-medium text-nowrap " +
+            (item.diff > 0 ? "stocktake-val-surplus" : "stocktake-val-deficit");
+          tdImpact.textContent = formatSignedCost(item.impact);
+          tr.appendChild(tdImpact);
+
+          var tdRemark = document.createElement("td");
+          tdRemark.className = "text-muted";
+          tdRemark.textContent = item.remark;
+          tr.appendChild(tdRemark);
+
+          stModalBody.appendChild(tr);
+        });
+
+        window.bootstrap.Modal.getOrCreateInstance(stModalEl).show();
+      });
+    }
+
+    if (stConfirmBtn) {
+      stConfirmBtn.addEventListener("click", function () {
+        if (stocktakeForm.dataset.submitting === "1") return;
+        stocktakeForm.dataset.submitting = "1";
+        stConfirmBtn.disabled = true;
+        stConfirmBtn.textContent = "正在提交盘点…";
+        stocktakeForm.submit();
+      });
+      window.addEventListener("pageshow", function () {
+        delete stocktakeForm.dataset.submitting;
+        stConfirmBtn.disabled = false;
+        stConfirmBtn.textContent = "确认提交盘点";
+      });
+    }
+
+    recalculateStocktake();
+  }
 })();

@@ -7,7 +7,7 @@
   每一次数量变化都会落一条 <code>tbl_stock_ledger</code> —— 库里 <code>qty_on_hand</code>
   必须等于流水之和（<code>regression.sql</code> TC-12 逐原料核对）。
   收货按采购单走 <code>PURCHASE_IN</code>，报损走 <code>LOSS + MANUAL</code>；
-  <strong>盘点差异（<code>STOCKTAKE</code>）是 D5 明确延后的事，这里没有假入口。</strong>
+  <strong>实盘盘点复用 <code>dbo.usp_stock_adjust</code> 双向台账规则（正向盘盈写 <code>PURCHASE_IN + MANUAL</code>、负向盘亏写 <code>LOSS + MANUAL</code>，整批原子平账）；独立 <code>STOCKTAKE</code> 枚举仍按 D5 保留待扩展。</strong>
 </p>
 
 {% if drift %}
@@ -74,6 +74,21 @@
             aria-selected="{{ 'true' if active_tab == 'inventory' else 'false' }}">
       <i class="bi bi-box-seam"></i>
       <span>库存与报损</span>
+      <span class="tab-count">{{ ingredients|length }}</span>
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link {{ 'active' if active_tab == 'stocktake' }}"
+            id="tab-stocktake"
+            data-bs-toggle="tab"
+            data-bs-target="#pane-stocktake"
+            data-tab="stocktake"
+            type="button"
+            role="tab"
+            aria-controls="pane-stocktake"
+            aria-selected="{{ 'true' if active_tab == 'stocktake' else 'false' }}">
+      <i class="bi bi-clipboard-check"></i>
+      <span>实盘盘点</span>
       <span class="tab-count">{{ ingredients|length }}</span>
     </button>
   </li>
@@ -501,6 +516,163 @@
       </table>
     </div>
   </div>
+
+  {# ==================== Tab 4: 实盘盘点 ==================== #}
+  <div class="tab-pane fade {{ 'show active' if active_tab == 'stocktake' }}"
+       id="pane-stocktake"
+       role="tabpanel"
+       aria-labelledby="tab-stocktake"
+       tabindex="0">
+    <form id="stocktakeForm" method="post" action="{{ url_for('stocker.submit_stocktake') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="tab" value="stocktake">
+
+      {# 顶部纯白圆角汇总操作条 #}
+      <div class="stocktake-toolbar mb-3">
+        <div class="stocktake-toolbar-left">
+          <div class="stocktake-search">
+            <i class="bi bi-search stocktake-search-icon"></i>
+            <input class="form-control form-control-sm stocktake-search-input"
+                   id="stocktake-search"
+                   type="search"
+                   placeholder="搜索原料名称或编码"
+                   aria-label="搜索原料名称或编码">
+          </div>
+          <label class="stocktake-diff-toggle" for="stocktake-diff-only">
+            <input class="form-check-input mt-0" id="stocktake-diff-only" type="checkbox">
+            <span>仅看有差异项</span>
+          </label>
+        </div>
+
+        <div class="stocktake-stats" aria-live="polite">
+          <span class="stocktake-pill stocktake-pill-neutral tabular-nums" id="stocktake-stat-filled">
+            已填 0 项
+          </span>
+          <span class="stocktake-pill stocktake-pill-surplus tabular-nums" id="stocktake-stat-variance">
+            盘盈 0 项 / 盘亏 0 项
+          </span>
+          <span class="stocktake-pill stocktake-pill-neutral tabular-nums fw-semibold" id="stocktake-stat-cost">
+            估算成本净影响 ¥0.00
+          </span>
+        </div>
+
+        <div class="stocktake-toolbar-right">
+          <input class="form-control form-control-sm stocktake-default-remark"
+                 id="stocktake-default-remark"
+                 name="default_remark"
+                 type="text"
+                 maxlength="180"
+                 placeholder="如：12月24日闭店日盘"
+                 aria-label="统一盘点说明">
+          <button class="btn btn-outline-secondary btn-sm stocktake-clear-btn"
+                  id="stocktake-clear-btn"
+                  type="button">
+            清空录入
+          </button>
+          <button class="btn btn-primary btn-sm stocktake-review-btn"
+                  id="stocktake-review-btn"
+                  type="button">
+            复核并提交盘点
+          </button>
+          <noscript>
+            <button class="btn btn-primary btn-sm" type="submit">直接提交盘点</button>
+          </noscript>
+        </div>
+      </div>
+
+      <div class="alert alert-warning d-flex align-items-center justify-content-between py-2 px-3 mb-3 d-none"
+           id="stocktake-inline-alert"
+           role="alert">
+        <span class="small" data-stocktake-alert-text></span>
+        <button type="button" class="btn-close btn-sm" aria-label="关闭提示" data-stocktake-alert-close></button>
+      </div>
+
+      {# 实盘盘点数据表格卡片 #}
+      <div class="stocktake-table-card">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0 stocktake-table">
+            <thead>
+              <tr>
+                <th>编码</th>
+                <th>原料</th>
+                <th>规格</th>
+                <th class="text-end">账面结存</th>
+                <th class="text-end">移动成本</th>
+                <th class="text-end">实盘数量</th>
+                <th class="text-end">盈亏差异</th>
+                <th class="text-end">成本影响</th>
+                <th>行级备注</th>
+              </tr>
+            </thead>
+            <tbody id="stocktake-tbody">
+            {% for i in ingredients %}
+              {% set is_active = i[10] %}
+              {% set is_zero_active = is_active and (i[5] <= 0) %}
+              <tr class="{{ 'stocktake-row-inactive' if not is_active }}"
+                  data-stocktake-row
+                  data-ingredient-id="{{ i[0] }}"
+                  data-code="{{ i[1] }}"
+                  data-name="{{ i[2] }}"
+                  data-unit="{{ i[3] }}"
+                  data-book="{{ i[5]|fmtqty }}"
+                  data-cost="{{ i[8] }}"
+                  data-disabled="{{ 'false' if is_active else 'true' }}"
+                  data-search="{{ (i[2] ~ ' ' ~ i[1])|lower }}"
+                  data-has-diff="false">
+                <td class="text-muted tabular-nums text-nowrap"><code>{{ i[1] }}</code></td>
+                <td class="fw-medium text-nowrap">
+                  <span>{{ i[2] }}</span>
+                  {% if not is_active %}
+                    <span class="badge stocktake-badge-inactive ms-1">停用</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted small text-nowrap">{{ i[4] }}</td>
+                <td class="text-end tabular-nums text-nowrap">
+                  {% if is_zero_active %}
+                    <span class="badge stocktake-badge-zero me-1">零库存可复盘</span>
+                  {% endif %}
+                  <span>{{ i[5]|fmtqty }} {{ i[3] }}</span>
+                </td>
+                <td class="text-end tabular-nums text-muted text-nowrap">¥{{ i[8]|fmtprice }}/{{ i[3] }}</td>
+                <td class="text-end text-nowrap">
+                  {% if is_active %}
+                    <input type="hidden" name="ingredient_ids" value="{{ i[0] }}">
+                  {% endif %}
+                  <div class="stocktake-qty-wrap">
+                    <input class="form-control form-control-sm text-end tabular-nums stocktake-actual-input"
+                           type="number"
+                           name="actual_qty_{{ i[0] }}"
+                           min="0"
+                           max="999999999.999"
+                           step="0.001"
+                           {% if not is_active %}disabled placeholder="-"{% else %}placeholder="输入实盘"{% endif %}
+                           aria-label="{{ i[2] }} 实盘数量"
+                           data-stocktake-actual>
+                    <span class="stocktake-unit text-muted small">{{ i[3] }}</span>
+                  </div>
+                </td>
+                <td class="text-end tabular-nums fw-medium text-muted text-nowrap" data-stocktake-diff>-</td>
+                <td class="text-end tabular-nums fw-medium text-muted text-nowrap" data-stocktake-impact>-</td>
+                <td class="text-nowrap">
+                  <input class="form-control form-control-sm stocktake-row-remark"
+                         type="text"
+                         name="remark_{{ i[0] }}"
+                         maxlength="180"
+                         {% if not is_active %}disabled placeholder="已停用"{% else %}placeholder="添加备注"{% endif %}
+                         aria-label="{{ i[2] }} 行级备注"
+                         data-stocktake-remark>
+                </td>
+              </tr>
+            {% endfor %}
+              <tr data-stocktake-empty hidden>
+                <td colspan="9" class="text-center text-muted py-4">没有符合条件的原料。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </form>
+  </div>
 </div>
 
 {# ==================== 可折叠库存流水面板 ==================== #}
@@ -694,6 +866,44 @@
           <button type="submit" class="btn btn-danger btn-sm" data-loss-confirm>确认报损</button>
         </div>
       </form>
+    </div>
+  </div>
+</div>
+
+{# 实盘盘点批量确认弹窗 #}
+<div class="modal fade" id="stocktakeConfirmModal" tabindex="-1" aria-labelledby="stocktakeConfirmTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+    <div class="modal-content drink-modal">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title" id="stocktakeConfirmTitle">复核并确认提交实盘盘点</h5>
+          <p class="modal-sub">仅列出存在差异的原料；确认后将在同一事务内调用 <code>dbo.usp_stock_adjust</code> 原子更新结存并写流水。</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+      </div>
+      <div class="modal-body">
+        <div class="stocktake-modal-summary mb-3" data-stocktake-modal-summary></div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0 stocktake-confirm-table">
+            <thead>
+              <tr>
+                <th>原料</th>
+                <th class="text-end">账面结存</th>
+                <th class="text-end">实盘数量</th>
+                <th class="text-end">盈亏差异</th>
+                <th>流水方向</th>
+                <th class="text-end">成本影响</th>
+                <th>合并原因</th>
+              </tr>
+            </thead>
+            <tbody data-stocktake-confirm-body></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">返回修改</button>
+        <button type="button" class="btn btn-primary btn-sm" data-stocktake-confirm>确认提交盘点</button>
+      </div>
     </div>
   </div>
 </div>
