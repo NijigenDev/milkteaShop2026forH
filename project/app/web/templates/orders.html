@@ -10,7 +10,7 @@
 <h2 class="section-title mb-2">进行中{% if active_orders %}（{{ active_orders|length }}）{% endif %}</h2>
 
 {% if active_orders %}
-  <div class="table-responsive">
+  <div class="table-responsive surface-card">
     <table class="table align-middle">
       <thead>
         <tr>
@@ -25,20 +25,20 @@
       <tbody>
       {% for o in active_orders %}
         <tr>
-          <td><code>{{ o.order_no }}</code></td>
-          <td><span class="pickup-no">{{ o.pickup_no }}</span></td>
-          <td>
+          <td class="tabular-nums cell-nowrap"><code>{{ o.order_no }}</code></td>
+          <td class="tabular-nums cell-nowrap"><span class="pickup-no">{{ o.pickup_no }}</span></td>
+          <td class="cell-wrap">
             <div class="order-status-cell">
               <span class="badge bg-{{ o.status_tone }}">{{ o.status_label }}</span>
               {% if o.status_hint %}<span class="order-hint">{{ o.status_hint }}</span>{% endif %}
             </div>
           </td>
-          <td class="text-end tabular-nums">
-            {{ '%.2f'|format(o.amount_paid) }}
-            {% if o.discount_amount and o.discount_amount > 0 %}<span class="price-was">{{ '%.2f'|format(o.original_amount) }}</span>{% endif %}
+          <td class="text-end tabular-nums cell-nowrap fw-medium">
+            ¥{{ '%.2f'|format(o.amount_paid) }}
+            {% if o.discount_amount and o.discount_amount > 0 %}<span class="price-was">¥{{ '%.2f'|format(o.original_amount) }}</span>{% endif %}
           </td>
-          <td class="text-muted small tabular-nums">{{ o.order_time }}</td>
-          <td class="text-end">
+          <td class="text-muted small tabular-nums cell-nowrap">{{ o.order_time }}</td>
+          <td class="text-end cell-nowrap">
             {% if o.status == 'PENDING' %}
               <form method="post" action="{{ url_for('member.cancel_order', order_id=o.order_id) }}"
                     onsubmit="return confirm('取消后原料会退回、积分会扣回，确定取消这张单吗？');">
@@ -71,7 +71,7 @@
     <i class="bi bi-chevron-down fold-chevron"></i>
   </summary>
 
-  <div class="table-responsive">
+  <div class="table-responsive surface-card">
     <table class="table align-middle mb-0">
       <thead>
         <tr>
@@ -87,16 +87,16 @@
       <tbody>
       {% for o in history_orders %}
         <tr>
-          <td><code>{{ o.order_no }}</code></td>
-          <td class="tabular-nums">{{ o.business_date }}</td>
-          <td class="tabular-nums">{{ o.pickup_no }}</td>
-          <td class="text-end tabular-nums">
-            {{ '%.2f'|format(o.amount_paid) }}
-            {% if o.discount_amount and o.discount_amount > 0 %}<span class="price-was">{{ '%.2f'|format(o.original_amount) }}</span>{% endif %}
+          <td class="tabular-nums cell-nowrap"><code>{{ o.order_no }}</code></td>
+          <td class="tabular-nums cell-nowrap">{{ o.business_date }}</td>
+          <td class="tabular-nums cell-nowrap">{{ o.pickup_no }}</td>
+          <td class="text-end tabular-nums cell-nowrap fw-medium">
+            ¥{{ '%.2f'|format(o.amount_paid) }}
+            {% if o.discount_amount and o.discount_amount > 0 %}<span class="price-was">¥{{ '%.2f'|format(o.original_amount) }}</span>{% endif %}
           </td>
-          <td>{{ o.pay_status }}</td>
-          <td><span class="badge bg-{{ o.status_tone }}">{{ o.status_label }}</span></td>
-          <td class="text-muted small tabular-nums">{{ o.order_time }}</td>
+          <td class="cell-nowrap"><span class="badge bg-{{ o.pay_status_tone }}">{{ o.pay_status_label }}</span></td>
+          <td class="cell-nowrap"><span class="badge bg-{{ o.status_tone }}">{{ o.status_label }}</span></td>
+          <td class="text-muted small tabular-nums cell-nowrap">{{ o.order_time }}</td>
         </tr>
       {% endfor %}
       </tbody>

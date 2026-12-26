@@ -89,7 +89,7 @@
 
 <h2 class="section-title mt-4">最近 7 天经营日报</h2>
 {% endif %}
-<div class="table-responsive">
+<div class="table-responsive surface-card">
   <table class="table">
     <thead>
       <tr>
@@ -102,15 +102,15 @@
     <tbody>
     {% for r in daily %}
       <tr>
-        <td class="tabular-nums">{{ r[0] }}</td>
-        <td class="text-end tabular-nums">{{ r[1] }}</td>
-        <td class="text-end tabular-nums">{{ r[2] }}</td>
-        <td class="text-end tabular-nums">{{ r[3] }}</td>
-        <td class="text-end tabular-nums">{{ r[4] }}</td>
-        <td class="text-end tabular-nums">{{ '%.2f'|format(r[5]) }}</td>
-        <td class="text-end tabular-nums">{{ '%.2f'|format(r[6]) }}</td>
-        <td class="text-end tabular-nums">{{ '%.2f'|format(r[7]) }}</td>
-        <td class="text-end tabular-nums">{{ r[8] }}</td>
+        <td class="tabular-nums cell-nowrap">{{ r[0] }}</td>
+        <td class="text-end tabular-nums cell-nowrap">{{ r[1] }}</td>
+        <td class="text-end tabular-nums cell-nowrap">{{ r[2] }}</td>
+        <td class="text-end tabular-nums cell-nowrap">{{ r[3] }}</td>
+        <td class="text-end tabular-nums cell-nowrap">{{ r[4] }}</td>
+        <td class="text-end tabular-nums cell-nowrap">¥{{ '%.2f'|format(r[5]) }}</td>
+        <td class="text-end tabular-nums cell-nowrap">¥{{ '%.2f'|format(r[6]) }}</td>
+        <td class="text-end tabular-nums cell-nowrap">¥{{ '%.2f'|format(r[7]) }}</td>
+        <td class="text-end tabular-nums cell-nowrap">{{ r[8] }}</td>
       </tr>
     {% else %}
       <tr>
@@ -129,7 +129,7 @@
 </div>
 
 <h2 class="section-title mt-4">商品销量 Top 10（有效口径：<code>pay_status = 'SUCCESS'</code>）</h2>
-<div class="table-responsive">
+<div class="table-responsive surface-card">
   <table class="table">
     <thead>
       <tr><th>#</th><th>商品</th><th class="text-end">杯数</th><th class="text-end">销售额</th></tr>
@@ -137,10 +137,10 @@
     <tbody>
     {% for t in top_products %}
       <tr>
-        <td class="tabular-nums">{{ t[0] }}</td>
-        <td>{{ t[1] }}</td>
-        <td class="text-end tabular-nums">{{ t[2] }}</td>
-        <td class="text-end tabular-nums">{{ '%.2f'|format(t[3]) }}</td>
+        <td class="tabular-nums cell-nowrap">{{ t[0] }}</td>
+        <td class="cell-wrap">{{ t[1] }}</td>
+        <td class="text-end tabular-nums cell-nowrap">{{ t[2] }}</td>
+        <td class="text-end tabular-nums cell-nowrap">¥{{ '%.2f'|format(t[3]) }}</td>
       </tr>
     {% else %}
       <tr>
@@ -191,7 +191,7 @@
     </div>
   </div>
 
-  <div class="table-responsive manager-archive-table-wrap">
+  <div class="table-responsive table-flush manager-archive-table-wrap">
     <table class="table align-middle" id="product-archive-table">
       <thead>
         <tr>

@@ -380,7 +380,7 @@ def test_coupon_order_gross_sales_and_orders_page_rendering(client):
         assert orders_page.status_code == 200
         orders_html = orders_page.get_data(as_text=True)
         assert order_no in orders_html
-        assert '<span class="price-was">%.2f</span>' % detail_sum in orders_html
+        assert '<span class="price-was">¥%.2f</span>' % detail_sum in orders_html
 
         me_page = client.get("/me")
         assert me_page.status_code == 200
