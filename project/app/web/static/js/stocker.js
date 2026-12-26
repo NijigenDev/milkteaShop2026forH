@@ -432,6 +432,16 @@
       : null;
 
     var ST_PREFIX = "[实盘盘点]";
+    var ST_LEDGER_LABELS = {
+      PURCHASE_IN: "采购入库",
+      LOSS: "报损出库"
+    };
+
+    function variancePillClass(surplusCount, deficitCount) {
+      if (surplusCount > 0 && deficitCount === 0) return "stocktake-pill-surplus";
+      if (deficitCount > 0 && surplusCount === 0) return "stocktake-pill-deficit";
+      return "stocktake-pill-neutral";
+    }
 
     function showStAlert(msg) {
       if (!stInlineAlert || !stInlineAlertText) return;
@@ -559,6 +569,12 @@
         stStatFilled.textContent = "已填 " + filledCount + " 项";
       }
       if (stStatVariance) {
+        stStatVariance.classList.remove(
+          "stocktake-pill-neutral",
+          "stocktake-pill-surplus",
+          "stocktake-pill-deficit"
+        );
+        stStatVariance.classList.add(variancePillClass(surplusCount, deficitCount));
         stStatVariance.textContent =
           "盘盈 " + surplusCount + " 项 / 盘亏 " + deficitCount + " 项";
       }
@@ -604,9 +620,20 @@
     }
     if (stSearchInput) {
       stSearchInput.addEventListener("input", applyStocktakeFilters);
+      stSearchInput.addEventListener("search", applyStocktakeFilters);
     }
     if (stDiffOnly) {
       stDiffOnly.addEventListener("change", applyStocktakeFilters);
+    }
+
+    var stResetBtn = stocktakeForm.querySelector("[data-stocktake-reset]");
+    if (stResetBtn) {
+      stResetBtn.addEventListener("click", function () {
+        if (stSearchInput) stSearchInput.value = "";
+        if (stDiffOnly) stDiffOnly.checked = false;
+        applyStocktakeFilters();
+        if (stSearchInput) stSearchInput.focus();
+      });
     }
 
     if (stClearBtn) {
@@ -708,12 +735,14 @@
           s1.className = "stocktake-pill stocktake-pill-neutral tabular-nums";
           s1.textContent = "共 " + varianceItems.length + " 项差异";
           var s2 = document.createElement("span");
-          s2.className = "stocktake-pill stocktake-pill-surplus tabular-nums";
+          s2.className =
+            "stocktake-pill tabular-nums " +
+            variancePillClass(surplusCount, deficitCount);
           s2.textContent = "盘盈 " + surplusCount + " 项 / 盘亏 " + deficitCount + " 项";
           var s3 = document.createElement("span");
           var roundedNet = Math.round(totalImpact * 100) / 100;
           s3.className =
-            "stocktake-pill tabular-nums fw-semibold " +
+            "stocktake-pill tabular-nums fw-medium " +
             (roundedNet > 0.0001
               ? "stocktake-pill-surplus"
               : roundedNet < -0.0001
@@ -771,7 +800,7 @@
             (item.ledgerType === "PURCHASE_IN"
               ? "ledger-badge-purchase_in"
               : "ledger-badge-loss");
-          badge.textContent = item.ledgerType;
+          badge.textContent = ST_LEDGER_LABELS[item.ledgerType] || item.ledgerType;
           tdDir.appendChild(badge);
           tr.appendChild(tdDir);
 

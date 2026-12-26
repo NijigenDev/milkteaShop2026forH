@@ -611,3 +611,75 @@ def test_stocktake_route_submits_flashes_and_enforces_role_and_csrf(monkeypatch)
                 data={"csrf_token": token, "ingredient_ids": ["19"], "actual_qty_19": "320"},
             )
             assert denied.status_code == 403
+
+
+def test_stocktake_design_system_alignment_and_mobile_rules(client, monkeypatch):
+    import pathlib
+
+    _patch_overview(monkeypatch)
+    _set_staff_session(client, "STOCKER")
+
+    html = client.get("/stocker?tab=stocktake").get_data(as_text=True)
+    app_dir = pathlib.Path(__file__).resolve().parent.parent
+    css = (app_dir / "web" / "static" / "css" / "app.css").read_text(encoding="utf-8")
+    js = (app_dir / "web" / "static" / "js" / "stocker.js").read_text(encoding="utf-8")
+
+    # 1. 容器统一复用 .surface-card，不再使用独立 .stocktake-table-card；工具栏绑定 --md-radius-card
+    assert "stocktake-table-card" not in html
+    assert ".stocktake-table-card" not in css
+    assert re.search(
+        r'<div class="table-responsive surface-card">\s*<table class="table align-middle mb-0 stocktake-table">',
+        html,
+    )
+    toolbar_rule = re.search(r"\.stocktake-toolbar\s*\{([^}]*)\}", css)
+    assert toolbar_rule and "border-radius: var(--md-radius-card)" in toolbar_rule.group(1)
+
+    # 2. 移除 .stocktake-table thead th 非标覆写，徽章与确认弹窗表格使用全站字阶 Token
+    assert ".stocktake-table thead th" not in css
+    for cls in (r"\.stocktake-badge-zero", r"\.stocktake-badge-inactive", r"\.stocktake-confirm-table th"):
+        m = re.search(cls + r"\s*\{([^}]*)\}", css)
+        assert m and "font-size: var(--font-size-xs)" in m.group(1)
+    confirm_td = re.search(r"\.stocktake-confirm-table td\s*\{([^}]*)\}", css)
+    assert confirm_td and "font-size: var(--font-size-md)" in confirm_td.group(1)
+
+    # 3. 无未加载字重 fw-semibold
+    assert "fw-semibold" not in html
+    assert "fw-semibold" not in js
+
+    # 4. 空态复用 empty_state compact 宏并带 data-stocktake-reset
+    empty_block = re.search(r"<tr data-stocktake-empty[^>]*>(.*?)</tr>", html, re.S)
+    assert empty_block
+    assert "empty-state--compact" in empty_block.group(1)
+    assert "bi-funnel" in empty_block.group(1)
+    assert "data-stocktake-reset" in empty_block.group(1)
+    assert "data-stocktake-reset" in js
+
+    # 5. 盘盈徽章使用全站成功色 Token；默认差异徽章为中性色；JS 支持动态切换
+    surplus_pill = re.search(r"\.stocktake-pill-surplus\s*\{([^}]*)\}", css)
+    assert surplus_pill
+    assert "var(--md-success-container)" in surplus_pill.group(1)
+    assert "var(--md-on-success-container)" in surplus_pill.group(1)
+    assert re.search(
+        r'class="stocktake-pill stocktake-pill-neutral tabular-nums" id="stocktake-stat-variance"',
+        html,
+    )
+    assert "variancePillClass" in js
+
+    # 6. 确认弹窗流水方向映射为中文标签
+    assert 'PURCHASE_IN: "采购入库"' in js
+    assert 'LOSS: "报损出库"' in js
+
+    # 7 & 8. 移动端 767.98px 断点包含盘点工具栏全宽与横向页签右侧渐隐提示
+    mobile_block = re.search(r"@media \(max-width:\s*767\.98px\)\s*\{(.*?)\n\}\s*\n\s*@media", css, re.S)
+    assert mobile_block
+    mobile_css = mobile_block.group(1)
+    for selector in (
+        ".stocktake-toolbar-left",
+        ".stocktake-toolbar-right",
+        ".stocktake-search",
+        ".stocktake-default-remark",
+        ".stocker-tabs",
+        ".menu-tabs",
+    ):
+        assert selector in mobile_css
+

@@ -548,10 +548,10 @@
           <span class="stocktake-pill stocktake-pill-neutral tabular-nums" id="stocktake-stat-filled">
             已填 0 项
           </span>
-          <span class="stocktake-pill stocktake-pill-surplus tabular-nums" id="stocktake-stat-variance">
+          <span class="stocktake-pill stocktake-pill-neutral tabular-nums" id="stocktake-stat-variance">
             盘盈 0 项 / 盘亏 0 项
           </span>
-          <span class="stocktake-pill stocktake-pill-neutral tabular-nums fw-semibold" id="stocktake-stat-cost">
+          <span class="stocktake-pill stocktake-pill-neutral tabular-nums fw-medium" id="stocktake-stat-cost">
             估算成本净影响 ¥0.00
           </span>
         </div>
@@ -588,9 +588,8 @@
       </div>
 
       {# 实盘盘点数据表格卡片 #}
-      <div class="stocktake-table-card">
-        <div class="table-responsive">
-          <table class="table align-middle mb-0 stocktake-table">
+      <div class="table-responsive surface-card">
+        <table class="table align-middle mb-0 stocktake-table">
             <thead>
               <tr>
                 <th>编码</th>
@@ -664,12 +663,20 @@
                 </td>
               </tr>
             {% endfor %}
-              <tr data-stocktake-empty hidden>
-                <td colspan="9" class="text-center text-muted py-4">没有符合条件的原料。</td>
+              <tr data-stocktake-empty{% if ingredients %} hidden{% endif %}>
+                <td colspan="9">
+                  {{ empty_state(
+                    icon='bi-funnel',
+                    title='没有符合条件的原料',
+                    subtitle='试试更换搜索关键词，或取消「仅看有差异项」查看全部原料。',
+                    action_label='重置筛选',
+                    action_attrs='data-stocktake-reset',
+                    variant='compact'
+                  ) }}
+                </td>
               </tr>
             </tbody>
           </table>
-        </div>
       </div>
     </form>
   </div>
@@ -815,11 +822,11 @@
         <div class="modal-body">
           <div class="loss-summary-box mb-3">
             <div>
-              <div class="fw-semibold" data-confirm-ingredient>—</div>
+              <div class="fw-medium" data-confirm-ingredient>—</div>
               <div class="small text-muted">当前结存</div>
             </div>
             <div class="text-end">
-              <div class="fw-semibold tabular-nums" data-confirm-before>—</div>
+              <div class="fw-medium tabular-nums" data-confirm-before>—</div>
             </div>
           </div>
 
@@ -858,7 +865,7 @@
 
           <div class="loss-preview-row">
             <span class="text-muted">预计结存</span>
-            <span class="fw-semibold tabular-nums loss-preview-value" data-confirm-after>—</span>
+            <span class="fw-medium tabular-nums loss-preview-value" data-confirm-after>—</span>
           </div>
         </div>
         <div class="modal-footer">
